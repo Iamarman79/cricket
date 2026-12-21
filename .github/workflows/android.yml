@@ -1,0 +1,44 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Restore signing key
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Build signed APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: crease
+        run: gradle -p android assembleRelease -PsiteHost=${{ vars.SITE_HOST || 'crease-athlete.vercel.app' }}
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Crease.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Crease-apk
+          path: Crease.apk
+      - name: Publish as a GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}
+          name: Crease for Android (build ${{ github.run_number }})
+          body: Download Crease.apk below and open it on the Android phone to install.
+          files: Crease.apk
