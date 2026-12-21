@@ -21,12 +21,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore signing key
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Signing key (from secrets, or a temporary one)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No KEYSTORE secrets set. Signing with a temporary key, so Android shows a small browser bar at the top of the app."
+            P=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass "$P" -keypass "$P" -alias crease -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Crease, C=IN"
+            echo "::add-mask::$P"
+            echo "KEYSTORE_PASSWORD=$P" >> "$GITHUB_ENV"
+          fi
+          keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$(grep KEYSTORE_PASSWORD "$GITHUB_ENV" | cut -d= -f2)" -alias crease | grep SHA256
       - name: Build signed APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: crease
         run: gradle -p android assembleRelease -PsiteHost=${{ vars.SITE_HOST || 'crease-athlete.vercel.app' }}
       - name: Name the APK
