@@ -135,6 +135,35 @@ details summary{cursor:pointer}
 img.th{max-width:100%;border-radius:16px;margin-top:8px}
 .pend{opacity:.7}
 .xdoc{box-shadow:var(--sh)}
+button.big>.c{margin:0}button.big{border:0;background:none;padding:0;color:inherit;display:block}
+.fac{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:18px}
+.fac button{border:0;background:none;padding:4px 0;text-align:left;min-height:44px}
+.fac span{font-size:12px;color:var(--soft);display:block}.fac .track{margin:5px 0 4px}.fac b{font-size:15px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.week button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--faint);padding:2px 0}
+.week i{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:13px}
+.week .t span{color:var(--ink)}.week .t i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.duo .card{margin:0;text-align:center;display:flex;flex-direction:column;align-items:center}
+.card.tap{border:0;width:100%;font:inherit;color:inherit}.card.tap:disabled{opacity:1;cursor:default}
+.lab0{font-size:13px;font-weight:600;color:var(--soft);align-self:flex-start;margin-bottom:8px}
+.drop{display:flex;align-items:center;gap:12px;flex:1}.drop rect{transition:y .5s}
+.duo .btn.sm{padding:8px 4px;white-space:nowrap}.lnk{border:0;background:none;color:var(--soft);font-size:13px;margin-top:6px;min-height:32px}
+.bmap{display:flex;justify-content:center;gap:28px;margin:4px 0 6px}.bmap figure{margin:0;text-align:center}.bmap .fig{height:220px;width:auto;display:block}.bmap figcaption{font-size:12px;color:var(--faint);font-weight:600}
+.bmap ellipse{cursor:pointer}
+.rows.flat{box-shadow:none;background:none;border-radius:0;margin:8px -16px -14px;border-top:1px solid var(--line)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ins{display:flex;gap:10px;overflow-x:auto;margin:0 -16px 12px;padding:2px 16px 8px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.ins button{flex:none;width:260px;scroll-snap-align:start;text-align:left;border:0;background:var(--card);box-shadow:var(--sh);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.ins b{font-size:16px}.ins span:last-child{font-size:14px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rbar{position:relative;height:12px;border-radius:6px;background:color-mix(in srgb,var(--r) 22%,transparent);margin:14px 0 6px}
+.rbar span{position:absolute;top:0;bottom:0}.rbar .b{background:color-mix(in srgb,var(--a) 40%,var(--card))}.rbar .o{background:color-mix(in srgb,var(--g) 55%,var(--card))}
+.rbar .v{top:50%;bottom:auto;width:20px;height:20px;border-radius:50%;transform:translate(-50%,-50%);border:3px solid var(--card);box-shadow:var(--sh)}
+.bars{position:relative;cursor:pointer}.bars .goal{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--soft);opacity:.7;pointer-events:none}
+.bars div.sel{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
+.tipv{font-size:13px;color:var(--soft);min-height:20px;margin:-6px 0 6px}
+.okm summary{list-style:none;border-top:1px solid var(--line)}.okm summary::-webkit-details-marker{display:none}
+.rw.more{justify-content:center;font-weight:600;color:var(--soft)}
+@media(max-width:360px){.duo{grid-template-columns:1fr}}
 @media(max-width:380px){.big{width:128px;height:128px}.big b{font-size:38px}.stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){.sheet.open .pan{animation:up .22s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40px)}}.track i,.big circle{transition:all .6s}}
 </style>
@@ -266,6 +295,170 @@ function scores(){
  return {r,rec,mind,w,why};
 }
 
+/* ---------- blood markers (ranges from Pulse) ---------- */
+const MARKERS=[
+  { key: 'hb', name: 'Hemoglobin', short: 'Hb', unit: 'g/dL', category: 'CBC', optimal: { male: [13.5, 17.5], female: [12, 15.5] }, borderline: { male: [12.5, 18.5], female: [11, 16.5] }, lowEffect: 'Lower oxygen-carrying capacity: expect higher heart rate at easy paces and earlier fatigue on intervals.', aliases: ['hemoglobin', 'haemoglobin', 'hgb', 'hb'] },
+  { key: 'wbc', name: 'White Blood Cells', short: 'WBC', unit: '×10³/µL', category: 'CBC', optimal: [4, 10], borderline: [3.5, 11], lowEffect: 'Immune system may be suppressed: protect sleep and avoid stacking hard days.', highEffect: 'Can reflect infection or heavy training stress; consider a lighter week.', aliases: ['wbc', 'white blood cell', 'total leucocyte count', 'tlc'] },
+  { key: 'plt', name: 'Platelets', short: 'PLT', unit: '×10³/µL', category: 'CBC', optimal: [150, 400], borderline: [130, 450], aliases: ['platelet', 'platelets', 'plt'] },
+  { key: 'mcv', name: 'Mean Corpuscular Volume', short: 'MCV', unit: 'fL', category: 'CBC', optimal: [80, 100], borderline: [76, 104], lowEffect: 'Small red cells often point to iron deficiency.', highEffect: 'Large red cells can point to B12 or folate deficiency.', aliases: ['mcv', 'mean corpuscular volume'] },
+  { key: 'vitd', name: 'Vitamin D (25-OH)', short: 'Vit D', unit: 'ng/mL', category: 'Vitamins', optimal: [30, 80], borderline: [20, 100], lowEffect: 'Low vitamin D is linked to weaker muscle function, slower recovery, low mood and higher stress-fracture risk.', aliases: ['vitamin d', '25-oh', '25 oh vitamin d', 'vit d', '25-hydroxy'] },
+  { key: 'b12', name: 'Vitamin B12', short: 'B12', unit: 'pg/mL', category: 'Vitamins', optimal: [400, 1000], borderline: [250, 1200], lowEffect: 'Borderline B12 can show up as fatigue, poor endurance and tingling; it also slows red-cell production.', aliases: ['vitamin b12', 'b12', 'cobalamin', 'vit b12'] },
+  { key: 'folate', name: 'Folate', short: 'Folate', unit: 'ng/mL', category: 'Vitamins', optimal: [5, 20], borderline: [3, 25], aliases: ['folate', 'folic acid'] },
+  { key: 'ferritin', name: 'Ferritin', short: 'Ferritin', unit: 'ng/mL', category: 'Iron Studies', optimal: { male: [50, 300], female: [40, 150] }, borderline: { male: [30, 400], female: [20, 200] }, lowEffect: 'Low iron stores reduce aerobic capacity. Keep cardio mostly in Zone 2 and limit back-to-back interval days until it recovers.', aliases: ['ferritin', 's. ferritin', 'serum ferritin'] },
+  { key: 'iron', name: 'Serum Iron', short: 'Iron', unit: 'µg/dL', category: 'Iron Studies', optimal: [60, 170], borderline: [50, 190], aliases: ['serum iron', 'iron'] },
+  { key: 'tsat', name: 'Transferrin Saturation', short: 'TSAT', unit: '%', category: 'Iron Studies', optimal: [20, 45], borderline: [15, 50], aliases: ['transferrin saturation', 'tsat', '% saturation'] },
+  { key: 'hba1c', name: 'HbA1c', short: 'HbA1c', unit: '%', category: 'Glucose', optimal: [4, 5.6], borderline: [3.8, 6.4], highEffect: 'Elevated average glucose: prioritise fibre, protein-first meals and a 10-minute walk after big meals.', aliases: ['hba1c', 'glycated hemoglobin', 'glycosylated haemoglobin', 'a1c'] },
+  { key: 'glucose', name: 'Fasting Glucose', short: 'FBS', unit: 'mg/dL', category: 'Glucose', optimal: [70, 99], borderline: [65, 125], aliases: ['fasting glucose', 'fasting blood sugar', 'fbs', 'glucose fasting'] },
+  { key: 'chol', name: 'Total Cholesterol', short: 'TC', unit: 'mg/dL', category: 'Lipid Profile', optimal: [120, 199], borderline: [100, 239], aliases: ['total cholesterol', 'cholesterol total', 'cholesterol'] },
+  { key: 'ldl', name: 'LDL Cholesterol', short: 'LDL', unit: 'mg/dL', category: 'Lipid Profile', optimal: [40, 99], borderline: [30, 159], highEffect: 'Slightly high LDL: add soluble fibre (oats, legumes), keep saturated fat moderate. Cardio helps.', aliases: ['ldl', 'ldl cholesterol', 'ldl-c'] },
+  { key: 'hdl', name: 'HDL Cholesterol', short: 'HDL', unit: 'mg/dL', category: 'Lipid Profile', optimal: { male: [45, 100], female: [55, 110] }, borderline: { male: [40, 120], female: [45, 120] }, lowEffect: 'Low HDL improves with regular aerobic work and fewer refined carbs.', aliases: ['hdl', 'hdl cholesterol', 'hdl-c'] },
+  { key: 'tg', name: 'Triglycerides', short: 'TG', unit: 'mg/dL', category: 'Lipid Profile', optimal: [30, 149], borderline: [20, 199], highEffect: 'Triglycerides respond quickly to fewer sugary drinks, less alcohol and more daily steps.', aliases: ['triglycerides', 'tg', 'triglyceride'] },
+  { key: 'tsh', name: 'TSH', short: 'TSH', unit: 'mIU/L', category: 'Thyroid', optimal: [0.5, 3.0], borderline: [0.3, 4.5], highEffect: 'Higher TSH can mean a sluggish thyroid: low energy, feeling cold, slow recovery. Worth discussing with a doctor.', aliases: ['tsh', 'thyroid stimulating hormone'] },
+  { key: 'ft4', name: 'Free T4', short: 'FT4', unit: 'ng/dL', category: 'Thyroid', optimal: [0.9, 1.7], borderline: [0.8, 1.9], aliases: ['free t4', 'ft4', 'free thyroxine'] },
+  { key: 'testo', name: 'Total Testosterone', short: 'Testo', unit: 'ng/dL', category: 'Hormones', optimal: { male: [400, 900], female: [15, 70] }, borderline: { male: [300, 1000], female: [8, 90] }, lowEffect: 'Lower testosterone slows muscle gain and recovery. Sleep, energy availability and vitamin D all matter here.', aliases: ['testosterone', 'total testosterone'] },
+  { key: 'cortisol', name: 'Cortisol (AM)', short: 'Cortisol', unit: 'µg/dL', category: 'Hormones', optimal: [6, 18], borderline: [4, 23], highEffect: 'High morning cortisol often tracks with poor sleep and overreaching.', aliases: ['cortisol', 'serum cortisol'] },
+  { key: 'alt', name: 'ALT (SGPT)', short: 'ALT', unit: 'U/L', category: 'Liver', optimal: [7, 40], borderline: [5, 56], highEffect: 'Mildly high ALT can follow very hard training (muscle breakdown), alcohol or fatty liver. Retest after 48h rest.', aliases: ['alt', 'sgpt', 'alanine aminotransferase'] },
+  { key: 'ast', name: 'AST (SGOT)', short: 'AST', unit: 'U/L', category: 'Liver', optimal: [10, 40], borderline: [8, 50], highEffect: 'AST rises after hard lifting; test on a rest day for a clean read.', aliases: ['ast', 'sgot', 'aspartate aminotransferase'] },
+  { key: 'creat', name: 'Creatinine', short: 'Creat', unit: 'mg/dL', category: 'Kidney', optimal: { male: [0.7, 1.2], female: [0.5, 1.0] }, borderline: { male: [0.6, 1.35], female: [0.45, 1.1] }, highEffect: 'Creatinine runs higher with more muscle mass and creatine supplements; hydrate well before retesting.', aliases: ['creatinine', 's. creatinine', 'serum creatinine'] },
+  { key: 'egfr', name: 'eGFR', short: 'eGFR', unit: 'mL/min', category: 'Kidney', optimal: [90, 200], borderline: [60, 200], aliases: ['egfr', 'gfr'] },
+  { key: 'uric', name: 'Uric Acid', short: 'Uric', unit: 'mg/dL', category: 'Kidney', optimal: { male: [3.5, 7], female: [2.5, 6] }, borderline: { male: [3, 7.5], female: [2, 6.5] }, aliases: ['uric acid'] },
+  { key: 'crp', name: 'hs-CRP', short: 'hsCRP', unit: 'mg/L', category: 'Inflammation', optimal: [0, 1], borderline: [0, 3], highEffect: 'Raised inflammation: prioritise sleep, omega-3 rich foods and avoid stacking max-effort sessions.', aliases: ['hs-crp', 'hscrp', 'c-reactive protein', 'crp'] },
+];
+const MK=Object.fromEntries(MARKERS.map(m=>[m.key,m]));
+const MEXCL={hb:/mean corpuscular|\bmchc?\b|glycated|glycosylated|a1c|hba1c/,iron:/binding|tibc|uibc|saturation/,hdl:/ratio|non[- ]?hdl|\bvldl\b/,ldl:/ratio|\bvldl\b|non[- ]?hdl/,chol:/ratio|\bhdl\b|\bldl\b|non[- ]?hdl/,glucose:/post|\bpp\b|random|prandial|tolerance/,wbc:/differential/,tsat:/binding/,crp:/^(?!.*\b(hs|high sensitiv))/};
+const MCONV={vitd:[[/nmol\s*\/\s*l/,v=>v/2.496]],b12:[[/pmol\s*\/\s*l/,v=>v*1.355]],glucose:[[/mmol\s*\/\s*l/,v=>v*18.016]],chol:[[/mmol\s*\/\s*l/,v=>v*38.67]],ldl:[[/mmol\s*\/\s*l/,v=>v*38.67]],hdl:[[/mmol\s*\/\s*l/,v=>v*38.67]],tg:[[/mmol\s*\/\s*l/,v=>v*88.57]],hba1c:[[/mmol\s*\/\s*mol/,v=>v/10.929+2.15]],creat:[[/(µ|u|micro)mol\s*\/\s*l/,v=>v/88.42]],hb:[[/\bg\s*\/\s*l\b/,v=>v/10]],testo:[[/nmol\s*\/\s*l/,v=>v*28.84]],iron:[[/(µ|u|micro)mol\s*\/\s*l/,v=>v*5.585]],uric:[[/(µ|u|micro)mol\s*\/\s*l/,v=>v/59.48]],ft4:[[/pmol\s*\/\s*l/,v=>v/12.87]],plt:[[/lakh|lac\b/,v=>v<20?v*100:v]]};
+const rxEsc=a=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function extractMarkers(text){
+ const out={};
+ for(const raw of String(text).toLowerCase().split(/\n|;/)){
+  const line=raw.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/(\d),(\d{3})\b/g,'$1$2').replace(/\s+/g,' ');
+  let best=null;
+  for(const m of MARKERS){if(out[m.key]!==undefined||MEXCL[m.key]?.test(line))continue;
+   for(const a of m.aliases){const r=new RegExp(`(^|[^a-z0-9])${rxEsc(a)}([^a-z]|$)`).exec(line);if(r&&(!best||a.length>best.a.length))best={k:m.key,a,at:r.index+r[0].indexOf(a)}}}
+  if(!best)continue;
+  const num=line.slice(best.at+best.a.length).match(/(?:^|[^\d.])(-?\d+(?:\.\d+)?)(.{0,14})/);if(!num)continue;
+  let v=+num[1];for(const [re,f] of MCONV[best.k]||[])if(re.test(num[2]||'')){v=f(v);break}
+  if(best.k==='wbc'&&v>500)v/=1000;if(best.k==='plt'&&v>5000)v/=1000;
+  if(isFinite(v))out[best.k]=Math.round(v*100)/100;
+ }
+ return out;
+}
+function findReportDate(text){
+ const t=String(text).toLowerCase(),MO=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+ for(const c of [...(t.match(/(collected|collection|sample|specimen|reported|report date|registered|received|date)[^\n]{0,40}/g)||[]),t.slice(0,2000)]){
+  let m=c.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);if(m&&+m[2]<=12&&+m[1]<=31)return `${m[3]}-${pad(m[2])}-${pad(m[1])}`;
+  m=c.match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];
+  m=c.match(/(\d{1,2})[\s-]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s,-]*(\d{4})/);if(m)return `${m[3]}-${pad(MO.indexOf(m[2])+1)}-${pad(m[1])}`;
+ }
+ return '';
+}
+const sexKey=()=>(profile()?.sex==='Man'?'male':'female');
+const rngOf=r=>Array.isArray(r)?r:r[sexKey()];
+function mStatus(k,v){const m=MK[k],o=rngOf(m.optimal),b=rngOf(m.borderline);const dir=v<o[0]?'low':v>o[1]?'high':'ok';return {dir,st:dir==='ok'?'ok':v>=b[0]&&v<=b[1]?'border':'attn'}}
+const ST={ok:['In range','var(--g)'],border:['Borderline','var(--a)'],attn:['Needs attention','var(--r)']};
+function labs(){
+ const by={};
+ list('report').filter(e=>e.markers).slice().reverse().forEach(e=>{for(const k in e.markers){const v=+e.markers[k];if(!MK[k]||!isFinite(v))continue;(by[k]=by[k]||[]).push({date:e.date,v,id:e.id})}});
+ return Object.entries(by).map(([k,hist])=>{const last=hist[hist.length-1];return {k,m:MK[k],v:last.v,date:last.date,hist,...mStatus(k,last.v)}}).sort((a,b)=>({attn:0,border:1,ok:2}[a.st]-{attn:0,border:1,ok:2}[b.st]));
+}
+function labInsights(){
+ const L=Object.fromEntries(labs().map(x=>[x.k,x])),low=k=>L[k]&&L[k].dir==='low',high=k=>L[k]&&L[k].dir==='high',out=[];
+ if(low('ferritin')||low('hb')||low('tsat'))out.push({k:L.ferritin?.dir==='low'?'ferritin':low('hb')?'hb':'tsat',t:'Iron is low',b:'Less oxygen reaches the muscles, so running between wickets and long keeping spells feel harder. Eat dal, rajma, greens, eggs or meat with lemon. No tea for an hour after meals.'});
+ if(low('vitd'))out.push({k:'vitd',t:'Vitamin D is low',b:'It slows recovery and raises stress-fracture risk. Ask the team doctor about a supplement and get 15 to 20 minutes of sun.'});
+ if(low('b12'))out.push({k:'b12',t:'B12 is low',b:'Can cause tiredness on long days. Eggs, milk, curd, paneer and fish help. Ask the doctor about a supplement if you are vegetarian.'});
+ if(high('crp'))out.push({k:'crp',t:'Inflammation is up',b:'Do not stack two hard days. Protect sleep and add fish, walnuts or flax seeds.'});
+ if(high('tsh'))out.push({k:'tsh',t:'Thyroid worth a check',b:'High TSH can mean low energy and slow recovery. Show this to a doctor.'});
+ if(high('alt')||high('ast'))out.push({k:high('alt')?'alt':'ast',t:'Liver enzymes a bit high',b:'Often from a hard gym session in the 2 days before the test. Retest after rest days before worrying.'});
+ return out;
+}
+function rangeBar(k,v){
+ const m=MK[k],o=rngOf(m.optimal),b=rngOf(m.borderline),span=b[1]-b[0],lo=Math.max(0,b[0]-span*.15),hi=b[1]+span*.15,pc=x=>clamp((x-lo)/(hi-lo)*100,0,100),s=mStatus(k,v);
+ return `<div class="rbar"><span class="b" style="left:${pc(b[0])}%;right:${100-pc(b[1])}%"></span><span class="o" style="left:${pc(o[0])}%;right:${100-pc(o[1])}%"></span><span class="v" style="left:${pc(v)}%;background:${ST[s.st][1]}"></span></div><div class="axis"><span>${o[0]}</span><span>Best range</span><span>${o[1]}</span></div>`;
+}
+function sparkSvg(hist,k){
+ if(hist.length<2)return '';
+ const m=MK[k],o=rngOf(m.optimal),vs=hist.map(h=>h.v),lo=Math.min(...vs,o[0])*.9,hi=Math.max(...vs,o[1])*1.05,Wd=300,H=110,x=i=>12+i*(Wd-24)/(hist.length-1),y=v=>H-12-(v-lo)/(hi-lo)*(H-24);
+ return `<svg viewBox="0 0 ${Wd} ${H}" width="100%" height="${H}" role="img" aria-label="Trend"><rect x="0" y="${y(o[1])}" width="${Wd}" height="${Math.max(1,y(o[0])-y(o[1]))}" fill="var(--g)" opacity=".12"/><polyline fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" points="${hist.map((h,i)=>x(i)+','+y(h.v)).join(' ')}"/>${hist.map((h,i)=>`<circle cx="${x(i)}" cy="${y(h.v)}" r="4.5" fill="${ST[mStatus(k,h.v).st][1]}"/><text x="${x(i)}" y="${y(h.v)-9}" font-size="11" text-anchor="middle" fill="var(--soft)">${h.v}</text>`).join('')}</svg><div class="axis">${hist.map(h=>`<span>${esc(parseD(h.date).toLocaleDateString(undefined,{month:'short',year:'2-digit'}))}</span>`).join('')}</div>`;
+}
+function openMarker(k){
+ const x=labs().find(l=>l.k===k);if(!x)return;const s=ST[x.st];
+ const eff=x.dir==='low'?x.m.lowEffect:x.dir==='high'?x.m.highEffect:'';
+ openPanel(`<div class="sh"><div><h2>${esc(x.m.name)}</h2><span class="muted">${esc(x.m.category)} · ${esc(nice(x.date))}</span></div><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
+ <div class="card"><div class="chd"><b class="num" style="font-size:34px">${x.v} <span class="muted" style="font-size:15px;font-weight:500">${esc(x.m.unit)}</span></b><span class="pill" style="background:color-mix(in srgb,${s[1]} 14%,transparent);color:${s[1]}">${x.dir==='ok'?s[0]:(x.dir==='low'?'Low':'High')+' · '+s[0].toLowerCase()}</span></div>${rangeBar(k,x.v)}</div>
+ ${eff?`<div class="card"><b>What it means for you</b><p style="margin:4px 0 0">${esc(eff)}</p></div>`:''}
+ ${x.hist.length>1?`<div class="card"><b>Trend</b>${sparkSvg(x.hist,k)}</div>`:''}
+ <p class="muted">Ranges are general sports ranges, not your lab's. Not medical advice: check with your doctor.</p>
+ <button class="btn ghost wide" data-open="${esc(x.hist[x.hist.length-1].id)}">Open the report</button>`);
+}
+
+/* ---------- readiness factors ---------- */
+const FTIP={sleep:'Aim for 8 to 9 hours. After a short night, a 20 to 30 minute nap before 3 pm helps. No phone for 30 minutes before bed.',body:'Some soreness after keeping or gym is normal. If the same spot stays sore for 3 days, tell your physio. Stretch hips and lower back after long squatting sessions.',energy:'Low energy usually means not enough food or sleep. Eat a proper meal with carbs 2 to 3 hours before training.',mind:'Mood and stress affect your game as much as your body. Talk to someone you trust, and keep one calm routine before you bat.',load:'Compares this week of training and matches with your usual week over the last month. 0.8 to 1.3 is the safe zone. Big jumps raise injury risk, especially for keepers who squat a lot.',heart:'If your resting heart rate is 5 or more beats above normal, you may be tired, getting ill or low on water. Go easier and drink more.'};
+function loadNums(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}return {a:Math.round(a),c:Math.round(c/4),w:c>0?a/(c/4):null}}
+function factors(d){
+ const c=onDay('checkin',d)[0];if(!c)return null;
+ const n=v=>Math.round(((+v||3)-1)/4*100),lw=v=>(W[v]||'-').toLowerCase();
+ const f=[{k:'sleep',l:'Sleep',v:Math.round(Math.min((+c.sleepH||0)/8,1)*70+n(c.sleepQ)*.3),d:`${c.sleepH} hours, quality ${lw(c.sleepQ)}`},
+  {k:'body',l:'Body',v:n(c.body),d:`Body feels ${lw(c.body)}`},
+  {k:'energy',l:'Energy',v:n(c.energy),d:`Energy ${lw(c.energy)}`},
+  {k:'mind',l:'Mind',v:Math.round((n(c.mood)+n(c.calm))/2),d:`Mood ${lw(c.mood)}, stress ${lw(c.calm)}`}];
+ const L=loadNums();if(L.w!=null)f.push({k:'load',l:'Load',v:Math.round(clamp(100-Math.max(0,L.w-.8)*90,20,100)),d:`Ratio ${L.w.toFixed(2)}: this week ${L.a} vs usual ${L.c}`});
+ const b=rhrBase(d);if(+c.rhr&&b)f.push({k:'heart',l:'Heart',v:Math.round(clamp(85-(+c.rhr-b)*6,0,100)),d:`Resting ${c.rhr} bpm, usual ${Math.round(b)}`});
+ return f;
+}
+function facBars(f){return `<div class="fac">${f.map(x=>`<button data-factor="${x.k}"><span>${x.l}</span><div class="track"><i style="width:${x.v}%;background:${col(x.v)}"></i></div><b class="num">${x.v}</b></button>`).join('')}</div>`}
+function openPanel(h){$('pan').innerHTML=h;$('sheet').classList.add('open');$('pan').scrollTop=0}
+function openFactor(k){
+ const s=scores(),d=s.r!=null&&onDay('checkin',today()).length?today():addDays(today(),-1),f=(factors(d)||[]).find(x=>x.k===k);if(!f)return;
+ let extra='';
+ if(k==='load'){const L=loadNums();extra=`<div class="card" style="text-align:center">${gauge(L.w)}</div>`}
+ if(k==='sleep'){const ds=[...Array(7)].map((_,i)=>addDays(today(),i-6));extra=`<div class="card"><b>Last 7 nights</b>${barChart(ds.map(x=>{const c=onDay('checkin',x)[0];return c?+c.sleepH:null}),10,v=>v>=7.5?'var(--g)':v>=6?'var(--a)':'var(--r)',ds,v=>v+' h',8)}</div>`}
+ openPanel(`<div class="sh"><h2>${f.l}</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><div class="card"><div class="chd"><span>${esc(f.d)}</span><b class="num" style="color:${col(f.v)}">${f.v}</b></div><div class="track"><i style="width:${f.v}%;background:${col(f.v)}"></i></div></div>${extra}<div class="card"><b>Tip</b><p style="margin:4px 0 0">${esc(FTIP[k])}</p></div>`);
+}
+function openWhy(){
+ const s=scores(),d=onDay('checkin',today()).length?today():addDays(today(),-1),f=factors(d);
+ if(!f){openLog('checkin');return}
+ openPanel(`<div class="sh"><h2>Readiness ${s.r??''}</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 12px">How ready your body is to train or play today, out of 100. It comes from your morning check-in${loadNums().w!=null?', your training load':''}${f.some(x=>x.k==='heart')?' and your band\'s resting heart rate':''}. Tap any part to learn more.</p><div class="rows">${f.map(x=>`<button class="rw" data-factor="${x.k}"><span class="tx"><b>${x.l}</b><span>${esc(x.d)}</span><div class="track" style="margin-top:6px"><i style="width:${x.v}%;background:${col(x.v)}"></i></div></span><b class="num" style="font-size:20px">${x.v}</b>${ic('chev',18)}</button>`).join('')}</div>${s.why.r?`<p class="muted">${esc(s.why.r)}</p>`:''}<p class="muted">70+ is green: ready to go hard. 45 to 69 is amber: train, but listen to your body. Under 45 is red: recovery day.</p>`);
+}
+function openDay(d){
+ const r=dayReady(d),f=factors(d),es=list().filter(e=>e.date===d);
+ openPanel(`<div class="sh"><div><h2>${esc(nice(d))}</h2><span class="muted">${d===today()?'Today':daysBetween(d,today())+' days ago'}</span></div><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>
+ ${r!=null?`<div class="card"><div class="chd"><h2>Readiness</h2><b class="num" style="color:${col(r)}">${r}</b></div>${facBars(f)}</div>`:`<div class="card muted">No check-in this day.</div>`}
+ ${es.length?`<div class="rows">${es.map(row).join('')}</div>`:''}${!onDay('checkin',d).length&&d===today()?`<button class="btn red wide" data-log="checkin">Do today's check-in</button>`:''}`);
+}
+function weekStrip(){
+ const t=today();
+ return `<div class="week">${[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),r=dayReady(d);return `<button data-day="${d}" class="${d===t?'t':''}" aria-label="${esc(nice(d))}${r!=null?', readiness '+r:''}"><span>${esc(parseD(d).toLocaleDateString(undefined,{weekday:'narrow'}))}</span><i style="background:${r==null?'var(--card2)':col(r)};color:${r==null?'var(--faint)':'#fff'}">${r??'·'}</i></button>`}).join('')}</div>`;
+}
+
+/* ---------- load gauge ---------- */
+function gauge(w){
+ const cx=110,cy=104,R=86,ang=v=>Math.PI*(1-clamp(v,0,2)/2),pt=(v,r)=>[(cx+r*Math.cos(ang(v))).toFixed(1),(cy-r*Math.sin(ang(v))).toFixed(1)];
+ const arc=(a,b,c)=>{const p=pt(a,R),q=pt(b,R);return `<path d="M${p} A${R} ${R} 0 0 1 ${q}" fill="none" stroke="${c}" stroke-width="16"/>`};
+ const z=w==null?null:w<.8?['Fresh: room to build','#60a5fa']:w<=1.3?['Sweet spot','var(--g)']:w<=1.5?['Building fast: careful','var(--a)']:['Spike: injury risk up','var(--r)'];
+ const n=w==null?'':`<line x1="${cx}" y1="${cy}" x2="${pt(w,R-26)[0]}" y2="${pt(w,R-26)[1]}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>`;
+ return `<svg viewBox="0 0 220 118" width="100%" style="max-width:280px" role="img" aria-label="Training load ${w==null?'not enough data':w.toFixed(2)}">${arc(0,.8,'#60a5fa55')}${arc(.8,1.3,'color-mix(in srgb,var(--g) 70%,transparent)')}${arc(1.3,1.5,'color-mix(in srgb,var(--a) 75%,transparent)')}${arc(1.5,2,'color-mix(in srgb,var(--r) 70%,transparent)')}${n}</svg><div style="margin-top:-4px"><b class="num" style="font-size:26px">${w==null?'–':w.toFixed(2)}</b><div class="pill" style="margin-top:4px;background:color-mix(in srgb,${z?z[1]:'var(--soft)'} 14%,transparent);color:${z?z[1]:'var(--soft)'}">${z?z[0]:'Log 2 weeks of training'}</div></div>`;
+}
+
+/* ---------- body map ---------- */
+const SPOTS={front:[['Neck',50,37,7,5],['Shoulder R',30,50,8,7],['Shoulder L',70,50,8,7],['Side / ribs',37,74,5,9],['Side / ribs',63,74,5,9],['Wrist / hand',17,110,5,6],['Wrist / hand',83,110,5,6],['Groin',50,112,7,5],['Quad / thigh',41,134,7,14],['Quad / thigh',59,134,7,14],['Knee R',41,160,6,6],['Knee L',59,160,6,6],['Ankle',42,203,5,4],['Ankle',58,203,5,4]],
+ back:[['Neck',50,37,7,5],['Shoulder L',30,50,8,7],['Shoulder R',70,50,8,7],['Lower back',50,90,12,9],['Hip / glute',50,110,15,8],['Hamstring',41,138,7,14],['Hamstring',59,138,7,14],['Calf',41,178,6,12],['Calf',59,178,6,12]]};
+const painCol=l=>l>=6?'#ef4444':l>=4?'#f97316':'#f59e0b';
+function bodySvg(v,marks,sel){
+ return `<svg viewBox="0 0 100 220" class="fig" role="group" aria-label="${v==='front'?'Front':'Back'} of body"><g fill="var(--card2)" stroke="var(--faint)" stroke-opacity=".35" stroke-width=".8"><circle cx="50" cy="20" r="12"/><path d="M34 40 Q50 34 66 40 L76 48 L84 106 L78 108 L70 70 L68 104 L66 112 L64 200 L54 208 L52 120 L48 120 L46 208 L36 200 L34 112 L32 104 L30 70 L22 108 L16 106 L24 48 Z"/></g>${SPOTS[v].map(([a,x,y,rx,ry])=>{const l=marks[a],on=sel===a,c=l?painCol(l):on?'var(--acc)':'var(--faint)';return `<ellipse data-spot="${esc(a)}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity="${l||on?.8:.08}" stroke="${c}" stroke-opacity="${l||on?1:.5}" stroke-width=".8"${l||on?'':' stroke-dasharray="2 1.5"'}><title>${esc(a)}</title></ellipse>`}).join('')}</svg>`;
+}
+function bodyMap(marks={},sel=''){return `<div class="bmap"><figure>${bodySvg('front',marks,sel)}<figcaption>Front</figcaption></figure><figure>${bodySvg('back',marks,sel)}<figcaption>Back</figcaption></figure></div>`}
+function bodyNow(){
+ const t=today(),m={},items=[];
+ list('pain').filter(e=>daysBetween(e.date,t)<=10).forEach(e=>{if(!(e.area in m)){m[e.area]=+e.lvl||1;items.push({area:e.area,lvl:+e.lvl||1,date:e.date,id:e.id,src:'pain'})}});
+ list('physio').filter(e=>e.area&&daysBetween(e.date,t)<=14).forEach(e=>{if(!(e.area in m)){m[e.area]=3;items.push({area:e.area,lvl:0,date:e.date,id:e.id,src:'physio'})}else{const it=items.find(i=>i.area===e.area);if(it)it.physio=e.id}});
+ return {m,items};
+}
+
+/* ---------- water ---------- */
+function waterGoal(d=today()){return 3000+(onDay('train',d).length||onDay('match',d).length?500:0)}
+function waterOn(d=today()){const ml=+(special.water?.[d]||0),f=Math.max(0,...onDay('food',d).map(e=>(+e.water||0)*1000));return Math.max(ml,f)}
+function addWater(ml){const w={...(special.water||{})},d=today();w[d]=Math.max(0,waterOn(d)+ml);for(const k in w)if(daysBetween(k,d)>60)delete w[k];put('water',w)}
+
 /* ---------- describe ---------- */
 function describe(e){
  switch(e.kind){
@@ -289,6 +482,9 @@ function context(){
  const lines=[];
  lines.push(`Athlete: ${p.name||'athlete'}, sport ${p.sport||'cricket'}, role ${p.role||'unknown'}, usual batting position ${p.pos||'unknown'}, level ${p.level||'unknown'}. Today is ${t}.`);
  lines.push(`Scores: readiness ${s.r??'n/a'}, recovery ${s.rec??'n/a'}, mind ${s.mind??'n/a'}, acute:chronic training load ratio ${s.w?s.w.toFixed(2):'n/a'}.`);
+ const LB=labs();if(LB.length)lines.push('Blood markers (latest): '+LB.map(x=>`${x.m.name} ${x.v} ${x.m.unit} (${x.dir==='ok'?'in range':x.dir+', '+ST[x.st][0].toLowerCase()}, ${x.date})`).join('; '));
+ const B=bodyNow();if(B.items.length)lines.push('Body areas to watch: '+B.items.map(i=>`${i.area} ${i.src==='pain'?'pain '+i.lvl+'/10':'physio treating'} since ${i.date}`).join('; '));
+ lines.push(`Water today: ${(waterOn()/1000).toFixed(1)} L of ${waterGoal()/1000} L goal.`);
  const fx=list('fixture').filter(f=>f.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
  if(fx.length)lines.push('Upcoming: '+fx.map(f=>`${f.date} ${describe(f)}`).join('; '));
  const cut=addDays(t,-45);
@@ -314,7 +510,7 @@ async function ask(prompt,{json=false,images,onText}={}){
 const aiErr=e=>e?.code==='not_granted'?'The coach needs your OK to use Claude. Tap again and allow it.':e?.code==='rate_limited'?'The coach is busy. Try again in a minute.':(e?.message||'Something went wrong. Try again.');
 
 /* ---------- UI state ---------- */
-let editing=false,tab='home',busy={},chatDraft='',progRange=7,toastMsg='';
+let showAll=false,editing=false,tab='home',busy={},chatDraft='',progRange=7,toastMsg='';
 function toast(m){toastMsg=m;render();setTimeout(()=>{if(toastMsg===m){toastMsg='';render()}},4000)}
 
 const IC={
@@ -384,6 +580,7 @@ function setupView(){
  <div class="f"><span class="l">Role</span>${chips('role',[...ROLES.Cricket,'Other'],p.role||'')}</div>
  <div class="f"><label for="s-pos">Usual batting position (optional)</label><input type="text" id="s-pos" value="${esc(p.pos||'')}" placeholder="T20 opener, one-day No.4, multi-day No.4-5"></div>
  <div class="f"><span class="l">Level</span>${chips('level',['International','Senior domestic','U-23','U-19','Club','Academy'],p.level||'Senior domestic')}</div>
+ <div class="f"><span class="l">Blood test ranges for</span>${chips('sex',['Woman','Man'],p.sex||'Woman')}</div>
  <div class="f"><span class="l">Coach talks to me in</span>${chips('lang',LANGS,p.lang||'Hinglish')}</div>
  <div class="f"><label for="s-code">App code (for the AI coach)</label><input type="text" id="s-code" value="${esc(window.__getCode?.()||'')}" autocomplete="off" autocapitalize="characters" placeholder="From Arman"></div>
  <button class="btn red wide" data-act="saveProfile">${editing?'Save':'Get started'}</button>${editing?'<button class="btn ghost wide" style="margin-top:8px" data-act="cancelEdit">Cancel</button>':''}</div>`;
@@ -393,12 +590,12 @@ function setupView(){
 function homeView(){
  const s=scores(),t=today();
  const stt=s.r==null?['Check in to see today','var(--soft)']:s.r>=70?['Ready to train hard','var(--g)']:s.r>=45?['Train, but listen to your body','var(--a)']:['Recovery day','var(--r)'];
- let h=`<div class="card"><div class="hero"><div class="big">${ringSvg(s.r,150,12)}<div class="c"><b class="num">${s.r??'–'}</b><span>Readiness</span></div></div>
+ const fd=onDay('checkin',t).length?t:addDays(t,-1),f=factors(fd);
+ let h=`<div class="card"><div class="hero"><button class="big" data-act="why" aria-label="Why this readiness score">${ringSvg(s.r,150,12)}<span class="c"><b class="num">${s.r??'–'}</b><span>Readiness</span></span></button>
   <div class="mini">${[['Recovery',s.rec],['Mind',s.mind]].map(([l,v])=>`<div><span>${l}</span><b class="num" style="color:${v==null?'var(--faint)':'inherit'}">${v??'–'}</b><div class="track"><i style="width:${v??0}%;background:${col(v)}"></i></div></div>`).join('')}
   <span class="pill" style="background:color-mix(in srgb,${stt[1]} 14%,transparent);color:${stt[1]}">${stt[0]}</span></div></div>`;
- const whys=[s.why.r,s.why.rec,s.why.mind].filter(Boolean);
- if(whys.length)h+=`<p class="why">${whys.map(esc).join(' ')}</p>`;
- h+=`</div>`;
+ if(f)h+=facBars(f);
+ h+=weekStrip()+`</div>`;
  if(!onDay('checkin',t).length)h+=`<button class="cta" data-log="checkin"><span class="ico">${ic('sun',22)}</span><span style="flex:1"><b>Morning check-in</b><span>30 seconds. Unlocks today's scores and plan.</span></span>${ic('chev',20)}</button>`;
  h+=`<div class="qa">${[['train','Training'],['food','Food'],['pain','Pain'],['match','Match'],['report','Report']].map(([k,l])=>`<button data-log="${k}">${icoBox(k,28)}${l}</button>`).join('')}</div>`;
  if(s.mind!=null&&s.mind<40)h+=`<div class="card help"><h2>Tough few days?</h2><p style="margin:0">That's normal for athletes, and it helps to talk. Speak to someone you trust today: a teammate, family or your coach. Free, private help: Tele-MANAS <b>14416</b> (India, 24x7).</p></div>`;
@@ -421,9 +618,19 @@ function homeView(){
  // next match
  const nx=list('fixture').filter(f=>f.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
  if(nx){const n=daysBetween(t,nx.date);h+=`<div class="rows"><button class="rw" data-open="${esc(nx.id)}">${icoBox('fixture')}<span class="tx"><b>vs ${esc(nx.opp)}</b><span>${esc(nx.fmt||'')}${nx.venue?' · '+esc(nx.venue):''} · ${esc(nice(nx.date))}</span></span><span class="pill" style="background:var(--card2)">${n===0?'Today':n===1?'Tomorrow':'In '+n+' days'}</span></button></div>`}
+ // load + water
+ const L=loadNums(),wt=waterOn(),wg=waterGoal();
+ h+=`<div class="duo"><button class="card tap" data-factor="load" ${L.w==null?'disabled':''}><span class="lab0">Training load</span>${gauge(L.w)}</button>
+ <div class="card"><span class="lab0">Water today</span><div class="drop"><svg viewBox="0 0 60 80" width="60" height="80" aria-hidden="true"><defs><clipPath id="dclip"><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z"/></clipPath></defs><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z" fill="var(--card2)"/><rect clip-path="url(#dclip)" x="0" y="${80-clamp(wt/wg,0,1)*76}" width="60" height="80" fill="#38bdf8"/></svg><div><b class="num" style="font-size:24px">${(wt/1000).toFixed(wt%1000?2:1).replace(/0$/,'')} L</b><span class="muted" style="display:block">of ${wg/1000} L</span></div></div><div class="row" style="gap:6px;margin-top:10px"><button class="btn ghost sm" data-water="250">+250 ml</button><button class="btn ghost sm" data-water="750">+750 ml</button></div>${wt?`<button class="lnk" data-water="-250">Undo a glass</button>`:''}</div></div>`;
+ // body
+ const B=bodyNow();
+ h+=`<div class="card"><div class="chd"><h2>Body</h2><span class="muted">${B.items.length?B.items.length+' area'+(B.items.length>1?'s':'')+' to watch':'Nothing sore. Tap a spot to log pain.'}</span></div>${bodyMap(B.m)}${B.items.length?`<div class="rows flat">${B.items.map(i=>`<button class="rw" data-open="${esc(i.id)}"><span class="dot" style="background:${i.src==='pain'?painCol(i.lvl):'#0891b2'}"></span><span class="tx"><b>${esc(i.area)}</b><span>${i.src==='pain'?'Pain '+i.lvl+'/10':'Physio is treating it'}${i.physio?' · physio note added':''} · ${daysBetween(i.date,t)===0?'today':daysBetween(i.date,t)+' d ago'}</span></span>${ic('chev',18)}</button>`).join('')}</div>`:''}</div>`;
+ // blood
+ const ins=labInsights();
+ if(ins.length)h+=`<div class="sec">From your blood test</div><div class="ins">${ins.map(i=>{const x=labs().find(l=>l.k===i.k);const c=ST[x?.st||'border'][1];return `<button data-marker="${i.k}"><span class="tag" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}">${esc(x?`${x.m.short} ${x.v} ${x.m.unit}`:'')}</span><b>${esc(i.t)}</b><span>${esc(i.b)}</span></button>`}).join('')}</div>`;
  // feed
- const f=list().filter(e=>e.kind!=='fixture').slice(0,15);
- if(f.length)h+=`<div class="sec">Recent</div><div class="rows">${f.map(row).join('')}</div>`;
+ const fl=list().filter(e=>e.kind!=='fixture'),fe=fl.slice(0,showAll?40:6);
+ if(fe.length)h+=`<div class="sec">Recent</div><div class="rows">${fe.map(row).join('')}${fl.length>6&&!showAll?`<button class="rw more" data-act="more">Show more</button>`:''}</div>`;
  h+=`<div class="sec">More</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Profile and language</b><span>${esc(profile()?.role||'')} · coach speaks ${esc(profile()?.lang||'English')}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
  h+=`<div class="sec">Your data</div><div class="rows">${window.__install?`<button class="rw" data-act="install"><span class="ico" style="background:var(--acc2);color:var(--acc)">${ic('plus',20)}</span><span class="tx"><b>Install Crease on this phone</b><span>Adds the app icon to your home screen</span></span>${ic('chev',18)}</button>`:''}<button class="rw" data-act="backup"><span class="ico" style="background:var(--card2)">${ic('file',20)}</span><span class="tx"><b>Back up my data</b><span>Saves one file with all your logs and photos</span></span>${ic('chev',18)}</button><label class="rw" for="restorefile" style="cursor:pointer"><span class="ico" style="background:var(--card2)">${ic('refresh',20)}</span><span class="tx"><b>Restore from a backup</b><span>Replaces what is on this phone</span></span>${ic('chev',18)}</label><input type="file" id="restorefile" accept="application/json,.json" hidden></div><p class="foot">Your logs stay private on this phone. Only what you ask the coach is sent to the AI, and it is not stored.</p>`;
  return h;
@@ -455,7 +662,7 @@ function coachView(){
 }
 
 /* ---------- progress ---------- */
-function barChart(vals,max,color){return `<div class="bars">${vals.map(v=>`<div class="${v==null?'e':''}" style="height:${v==null?3:clamp(v/max*100,3,100)}%;${color&&v!=null?'background:'+color(v):''}" title="${v??''}"></div>`).join('')}</div>`}
+function barChart(vals,max,color,days,fmt=v=>v,goal){const lab=d=>parseD(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});return `<div class="tipv">Tap a bar to see the day</div><div class="bars">${goal?`<span class="goal" style="bottom:${clamp(goal/max*100,0,100)}%"></span>`:''}${vals.map((v,i)=>`<div class="${v==null?'e':''}" style="height:${v==null?3:clamp(v/max*100,3,100)}%;${color&&v!=null?'background:'+color(v):''}"${days?` data-tip="${esc(lab(days[i])+': '+(v==null?'nothing logged':fmt(v)))}" data-day="${days[i]}"`:''}></div>`).join('')}</div>`}
 function progView(){
  const t=today(),n=progRange,days=[...Array(n)].map((_,i)=>addDays(t,i-n+1));
  const rd=days.map(dayReady),sl=days.map(d=>{const c=onDay('checkin',d)[0];return c?+c.sleepH:null}),ld=days.map(d=>{const l=loadOn(d);return l||null}),md=days.map(d=>{const c=onDay('checkin',d)[0];return c?(+c.mood+ +c.calm)/2:null});
@@ -475,10 +682,13 @@ function progView(){
  h+=`<div class="card coach"><div class="head"><span>${ic('spark',18)} ${n===7?'Weekly':'Monthly'} update</span>${rep?.text&&tts?`<button class="ib" data-say="${esc(rep.text)}" aria-label="Listen">${ic('spk',18)}</button>`:''}</div>`;
  if(rep&&rep.text&&daysBetween(rep.date,t)<(n===7?3:10))h+=`<p style="white-space:pre-wrap;margin:0 0 12px">${esc(rep.text)}</p><p class="foot" style="margin:0 0 12px">Written ${esc(nice(rep.date))}</p>`;
  h+=`<button class="btn ${rep?'ghost':''} wide" data-act="report" ${busy.rep||!sample||!entries.size?'disabled':''}>${busy.rep?'Writing…':rep?'Write a fresh one':'Write my '+(n===7?'weekly':'monthly')+' update'}</button>${busy.repErr?`<p class="muted">${esc(busy.repErr)}</p>`:''}</div>`;
- h+=`<div class="card"><div class="chd"><h2>Readiness</h2><b class="num">${ar!=null?Math.round(ar):'–'}</b></div>${barChart(rd,100,col)}${ax}</div>`;
- h+=`<div class="card"><div class="chd"><h2>Sleep</h2><b class="num">${as!=null?as.toFixed(1)+'h':'–'}</b></div>${barChart(sl,10,v=>v>=7.5?'var(--g)':v>=6?'var(--a)':'var(--r)')}${ax}<p class="foot">Aim for 8 to 9 hours. Green is 7.5 or more.</p></div>`;
- h+=`<div class="card"><div class="chd"><h2>Training load</h2><b class="num">${ld.reduce((s,x)=>s+(x||0),0)}</b></div>${barChart(ld,Math.max(...ld.filter(Boolean),1),null)}${ax}<p class="foot">Minutes times how hard it felt. Big jumps week to week raise injury risk.</p></div>`;
- h+=`<div class="card"><div class="chd"><h2>Mood and calm</h2><b class="num">${avg(md)!=null?W[Math.round(avg(md))]:'–'}</b></div>${barChart(md,5,v=>SC[Math.round(v)])}${ax}</div>`;
+ h+=`<div class="card"><div class="chd"><h2>Readiness</h2><b class="num">${ar!=null?Math.round(ar):'–'}</b></div>${barChart(rd,100,col,days)}${ax}</div>`;
+ h+=`<div class="card"><div class="chd"><h2>Sleep</h2><b class="num">${as!=null?as.toFixed(1)+'h':'–'}</b></div>${barChart(sl,10,v=>v>=7.5?'var(--g)':v>=6?'var(--a)':'var(--r)',days,v=>v+' h sleep',8)}${ax}<p class="foot">Dashed line is 8 hours. Green is 7.5 or more.</p></div>`;
+ h+=`<div class="card"><div class="chd"><h2>Training load</h2><b class="num">${ld.reduce((s,x)=>s+(x||0),0)}</b></div>${barChart(ld,Math.max(...ld.filter(Boolean),1),null,days,v=>'load '+v)}${ax}<p class="foot">Minutes times how hard it felt. Big jumps week to week raise injury risk.</p></div>`;
+ h+=`<div class="card"><div class="chd"><h2>Mood and calm</h2><b class="num">${avg(md)!=null?W[Math.round(avg(md))]:'–'}</b></div>${barChart(md,5,v=>SC[Math.round(v)],days,v=>W[Math.round(v)])}${ax}</div>`;
+ const LB=labs();
+ if(LB.length){const flag=LB.filter(x=>x.st!=='ok'),ok=LB.filter(x=>x.st==='ok');const mr=x=>`<button class="rw" data-marker="${x.k}"><span class="dot" style="background:${ST[x.st][1]}"></span><span class="tx"><b>${esc(x.m.name)}</b><span>${x.dir==='ok'?'In range':x.dir==='low'?'Low':'High'} · ${esc(nice(x.date))}</span></span><b class="num">${x.v}<span class="muted" style="font-weight:500"> ${esc(x.m.unit)}</span></b>${ic('chev',18)}</button>`;
+  h+=`<div class="sec">Blood markers</div><div class="stat" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b class="num" style="color:var(--r)">${LB.filter(x=>x.st==='attn').length}</b><span>Need attention</span></div><div><b class="num" style="color:var(--a)">${LB.filter(x=>x.st==='border').length}</b><span>Borderline</span></div><div><b class="num" style="color:var(--g)">${ok.length}</b><span>In range</span></div></div><div class="rows">${flag.map(mr).join('')}${ok.length?`<details class="okm"><summary class="rw"><span class="dot" style="background:var(--g)"></span><span class="tx"><b>${ok.length} in range</b><span>Tap to see them</span></span></summary>${ok.map(mr).join('')}</details>`:''}</div>`}
  h+=`<div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>Only the part they need, with space for feedback</span></span>${ic('chev',18)}</button></div>`;
  const reps=list().filter(e=>e.kind==='report'||e.kind==='physio'||e.kind==='feedback');
  if(reps.length)h+=`<div class="sec">Reports, physio and feedback</div><div class="rows">${reps.map(row).join('')}</div>`;
@@ -514,7 +724,8 @@ const scale=(name,label,val)=>`<div class="f"><span class="l">${label}</span><di
 const dateF=d=>`<div class="f"><label for="l-date">Date</label><input type="date" id="l-date" value="${d||today()}" max="${addDays(today(),400)}"></div>`;
 const textF=(lab,ph='')=>`<div class="f"><label for="l-text">${lab}</label><div class="ta"><textarea id="l-text" placeholder="${esc(ph)}"></textarea><button type="button" class="mic" data-mic="l-text" aria-label="Speak">${ic('mic',18)}</button></div></div>`;
 const fileF=(lab)=>`<div class="f"><label for="l-file">${lab}</label><input type="file" id="l-file" accept="image/*,application/pdf"><p class="muted">${canImg?'The coach will read it and explain it simply.':'Saved with your log.'}</p></div>`;
-const AREAS=['Shoulder L','Shoulder R','Lower back','Side / ribs','Hamstring','Groin','Knee L','Knee R','Ankle','Calf','Wrist / hand','Neck','Other'];
+const AREAS=['Shoulder L','Shoulder R','Lower back','Side / ribs','Hip / glute','Groin','Quad / thigh','Hamstring','Knee L','Knee R','Calf','Ankle','Wrist / hand','Neck','Other'];
+const areaF=()=>`<div class="f"><span class="l">Where? Tap the body or a name</span><div id="fmap">${bodyMap()}</div>${chips('area',AREAS,'')}</div>`;
 const FORMS={
  checkin:()=>`<h2>Morning check-in</h2>${dateF()}<div class="f"><span class="l">Hours of sleep</span>${chips('sleepH',[4,5,6,7,8,9,10],'')}</div>${scale('sleepQ','Sleep quality')}${scale('body','Body (sore → fresh)')}${scale('energy','Energy')}${scale('mood','Mood')}${scale('calm','Stress (very stressed → calm)')}<details class="f card" id="bandbox"><summary style="font-weight:600;min-height:32px">Band data from Noise watch (optional)</summary><p class="muted">Add a screenshot of the NoiseFit sleep or heart screen${canImg?' and the coach fills these in':''}, or type them.</p><input type="file" id="l-band" accept="image/*" aria-label="Band screenshot"><p class="muted" id="bandmsg"></p><div class="row"><div class="f"><label for="l-rhr">Resting heart rate</label><input type="number" inputmode="numeric" id="l-rhr"></div><div class="f"><label for="l-deep">Deep sleep (hours)</label><input type="number" inputmode="decimal" id="l-deep"></div><div class="f"><label for="l-spo2">SpO2 %</label><input type="number" inputmode="numeric" id="l-spo2"></div><div class="f"><label for="l-steps">Steps yesterday</label><input type="number" inputmode="numeric" id="l-steps"></div></div></details>${textF('Anything else? (optional)','Felt tight in the back after nets')}`,
  train:()=>`<h2>Training</h2>${dateF()}<div class="f"><span class="l">What did you do?</span>${chips('type',['Nets batting','Keeping drills','Gym','Running','Fielding','Range hitting','Mobility / yoga','Nets bowling','Swimming','Other'],'')}</div><div class="f"><span class="l">How long (minutes)</span>${chips('mins',[30,45,60,90,120,150],'')}</div><div class="f"><span class="l">How hard did it feel? (1 easy, 10 max)</span>${chips('rpe',[1,2,3,4,5,6,7,8,9,10],'')}</div><div class="row3"><div class="f"><label for="l-balls">Balls faced</label><input type="number" inputmode="numeric" id="l-balls" min="0"></div><div class="f"><label for="l-takes">Keeping takes</label><input type="number" inputmode="numeric" id="l-takes" min="0"></div><div class="f"><label for="l-overs">Overs bowled</label><input type="number" inputmode="decimal" id="l-overs" min="0"></div></div>${textF('Notes (optional)','Worked on short ball, 100 takes standing up to spin')}`,
@@ -525,16 +736,18 @@ const FORMS={
  <details class="f"><summary style="font-weight:600;min-height:32px">Bowled? (optional)</summary><div class="row3"><input type="number" inputmode="decimal" id="l-ov" placeholder="Overs" aria-label="Overs"><input type="number" inputmode="numeric" id="l-conc" placeholder="Runs given" aria-label="Runs given"><input type="number" inputmode="numeric" id="l-wk" placeholder="Wickets" aria-label="Wickets"></div></details>${textF('What went well, what went wrong?','Got out to short ball again. Kept well standing up to spin.')}`,
  food:()=>`<h2>Food and water</h2>${dateF()}<div class="f"><span class="l">Meal</span>${chips('meal',['Breakfast','Lunch','Dinner','Snack','Pre-match','After training'],'')}</div>${textF('What did you eat?','2 rotis, dal, paneer, curd')}<div class="f"><span class="l">Water today (litres)</span>${chips('water',[1,2,3,4,5],'')}</div><div class="f"><label for="l-file">Photo of the plate (optional)</label><input type="file" id="l-file" accept="image/*"></div>`,
  report:()=>`<h2>Body report</h2><p class="muted">Blood test, full body checkup, DEXA, scan report. Photo or PDF.</p>${dateF()}${fileF('Report photo or PDF')}${textF('Notes (optional)','')}`,
- physio:()=>`<h2>Physio note</h2>${dateF()}<div class="f"><span class="l">Which area?</span>${chips('area',AREAS,'')}</div>${textF('What did the physio say?','Mild strain. No bowling for 5 days. Ice twice a day. Band exercises.')}${fileF('Photo of the physio report (optional)')}`,
- pain:()=>`<h2>Pain or niggle</h2>${dateF()}<div class="f"><span class="l">Where?</span>${chips('area',AREAS,'')}</div><div class="f"><span class="l">How bad? (1 a little, 10 can't play)</span>${chips('lvl',[1,2,3,4,5,6,7,8,9,10],'')}</div>${textF('When does it hurt? (optional)','When I land in my delivery stride')}`,
+ physio:()=>`<h2>Physio note</h2>${dateF()}${areaF()}${textF('What did the physio say?','Mild strain. No bowling for 5 days. Ice twice a day. Band exercises.')}${fileF('Photo of the physio report (optional)')}`,
+ pain:()=>`<h2>Pain or niggle</h2>${dateF()}${areaF()}<div class="f"><span class="l">How bad? (1 a little, 10 can't play)</span>${chips('lvl',[1,2,3,4,5,6,7,8,9,10],'')}</div>${textF('When does it hurt? (optional)','When I land in my delivery stride')}`,
  mind:()=>`<h2>Weekly mind check</h2><p class="muted">Over the last 2 weeks…</p>${dateF()}${scale('q1','I felt cheerful and in good spirits')}${scale('q2','I felt calm and relaxed')}${scale('q3','I felt active and full of energy')}${scale('q4','I woke up feeling fresh and rested')}${scale('q5','My days had things that interest me')}${textF('Anything on your mind? (private, optional)','')}`,
  feedback:()=>`<h2>Feedback from physio / trainer</h2>${dateF()}<div class="f"><span class="l">From</span>${chips('from',['Physio','S&C trainer','Coach','Doctor','Nutritionist','Other'],'')}</div>${textF('What did they say?','Good progress. Add single-leg work. Keep sprints at 80% this week.')}${fileF('Photo or PDF of their notes (optional)')}`,
  note:()=>`<h2>Quick note</h2>${dateF()}${textF('Say or type anything','Selected for the camp next week. Feeling nervous.')}`
 };
-function openLog(kind){
+function selArea(a){const c=$('pan').querySelector('.chips[data-name="area"]');if(!c)return;c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===a));const m=$('fmap');if(m)m.innerHTML=bodyMap({},a)}
+function openLog(kind,preset){
  if(!kind){$('pan').innerHTML=`<div class="sh"><h2>Log</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 14px">Tap, talk or snap a photo.</p><div class="tiles">${['checkin','train','match','fixture','food','report','physio','feedback','pain','mind','note'].map(k=>`<button class="tile" data-log="${k}">${icoBox(k,44)}${k==='checkin'?'Check-in':KINDS[k][0]}</button>`).join('')}</div>`}
  else $('pan').innerHTML=`<form id="logform" data-kind="${kind}"><div class="sh" style="margin-bottom:0"><span></span><button type="button" class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>${FORMS[kind]()}<div id="ferr" class="muted"></div><div class="row"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn red" type="submit">Save</button></div></form>`;
  $('sheet').classList.add('open');$('pan').scrollTop=0;
+ if(preset?.area)selArea(preset.area);
 }
 function closeSheet(){stopMic();$('sheet').classList.remove('open');$('pan').innerHTML=''}
 const pick=n=>$('pan').querySelector(`.chips[data-name="${n}"] .on`)?.dataset.v??'';
@@ -557,6 +770,15 @@ async function pdfToImages(file){
  return out;
 }
 
+async function pdfText(file){
+ pdfP=pdfP||loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js').then(()=>loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'));
+ await pdfP;
+ const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const lines=[];
+ for(let i=1;i<=Math.min(pdf.numPages,10);i++){const tc=await (await pdf.getPage(i)).getTextContent();const rows=new Map();
+  for(const it of tc.items){if(!it.str.trim())continue;const y=Math.round(it.transform[5]/4);if(!rows.has(y))rows.set(y,[]);rows.get(y).push([it.transform[4],it.str])}
+  [...rows.entries()].sort((a,b)=>b[0]-a[0]).forEach(([,r])=>lines.push(r.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ')))}
+ return lines.join('\n');
+}
 async function saveLog(form){
  const kind=form.dataset.kind,e={kind,date:val('l-date')||today(),ts:Date.now()};const text=val('l-text');if(text)e.text=text;
  const need=(v,m)=>{if(v===''||v==null){$('ferr').textContent=m;throw 0}return v};
@@ -581,13 +803,15 @@ async function saveLog(form){
  let imgs=null;
  try{imgs=await prepImage(file)}catch(x){imgs=null}
  if(assets&&imgs?.[0]){try{const a=await assets.upload(imgs[0]);e.asset=a.id}catch(x){}}
+ if(kind==='report'&&file.type==='application/pdf'){try{const tx=await pdfText(file);const mk=extractMarkers(tx);if(Object.keys(mk).length){e.markers=mk;const rd=findReportDate(tx);if(rd&&e.date===today()&&rd<=today())e.date=rd;await put(id,e)}}catch(x){}}
  if(sample&&canImg&&imgs?.length){
   try{
    let prompt;
    if(kind==='food')prompt='Look at this photo of a meal. Return JSON: {"items":"short list of foods","protein":number grams estimate,"tip":"one short tip for an athlete"}.';
-   else prompt=`Read this ${kind==='physio'||kind==='feedback'?'physiotherapy / trainer / coach feedback note':'medical report (blood test, body checkup or scan)'}${text?` (athlete's note: ${text})`:''}. Return JSON only: {"title":"short name of the report","reportDate":"YYYY-MM-DD or empty","summary":"2 simple sentences of what it means for the athlete","findings":[{"name":"test or finding","value":"value with unit","range":"normal range if shown","status":"low|high|normal|note","meaning":"one simple sentence"}],"do":["max 3 simple actions"],"avoid":["max 3 things to avoid"],"askDoctor":["max 3 questions to ask the doctor or physio"]}. List the out-of-range findings first, include at most 12 findings. If something is unreadable, say so in summary.`;
+   else prompt=`Read this ${kind==='physio'||kind==='feedback'?'physiotherapy / trainer / coach feedback note':'medical report (blood test, body checkup or scan)'}${text?` (athlete's note: ${text})`:''}. Return JSON only: {"title":"short name of the report","reportDate":"YYYY-MM-DD or empty","summary":"2 simple sentences of what it means for the athlete","findings":[{"name":"test or finding","value":"value with unit","range":"normal range if shown","status":"low|high|normal|note","meaning":"one simple sentence"}],"do":["max 3 simple actions"],"avoid":["max 3 things to avoid"],"askDoctor":["max 3 questions to ask the doctor or physio"]${kind==='report'?`,"markers":{}}. In markers put any of these blood values you can read, as plain numbers converted to these units (key: unit): ${MARKERS.map(m=>m.key+': '+m.unit+' ('+m.name+')').join(', ')}`:'}'}. List the out-of-range findings first, include at most 12 findings. If something is unreadable, say so in summary.`;
    const r=await ask(prompt,{json:true,images:imgs});
    e.ai=r;
+   if(kind==='report'&&r?.markers){const mk={};for(const k in r.markers){const v=parseFloat(r.markers[k]);if(MK[k]&&isFinite(v))mk[k]=v}e.markers={...mk,...(e.markers||{})};if(!Object.keys(e.markers).length)delete e.markers}
   }catch(x){e.aiErr=aiErr(x)}
  }
  delete e.aiPending;await put(id,e);
@@ -605,6 +829,7 @@ function openEntry(id){
   for(const [key,lab] of [['do','Do'],['avoid','Avoid'],['askDoctor','Ask your doctor or physio']])if(a[key]?.length)h+=`<div class="card"><b>${lab}</b><ul>${a[key].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   h+=`<p class="muted">Read by AI. Always confirm with your doctor or physio.</p>`;
  }
+ if(e.markers)h+=`<div class="card"><b>Blood values found</b>${Object.entries(e.markers).filter(([k])=>MK[k]).map(([k,v])=>{const s=mStatus(k,+v);return `<button class="rw" style="padding:10px 0" data-marker="${k}"><span class="dot" style="background:${ST[s.st][1]}"></span><span class="tx"><b>${esc(MK[k].name)}</b></span><b class="num">${v} <span class="muted" style="font-weight:500">${esc(MK[k].unit)}</span></b></button>`}).join('')}<p class="muted" style="margin:6px 0 0">Read automatically. Check them against the report.</p></div>`;
  if(a&&e.kind==='food'&&a.tip)h+=`<div class="card"><b>Coach tip</b><p style="margin:4px 0 0">${esc(a.tip)}</p></div>`;
  if(e.aiErr)h+=`<p class="muted">${esc(e.aiErr)}</p>`;
  if(e.kind==='match'){h+=`<div class="card"><b>Coach insight</b>${e.insight?`<p style="white-space:pre-wrap;margin:4px 0 8px">${esc(e.insight)}</p>`:''}<button class="btn ghost" data-insight="${esc(id)}" ${busy['in'+id]||!sample?'disabled':''}>${busy['in'+id]?'Thinking…':e.insight?'Refresh':'What can I learn from this match?'}</button></div>`}
@@ -660,10 +885,12 @@ async function addSample(){
  ops.push({kind:'fixture',date:addDays(t,3),opp:'Karnataka',fmt:'T20',venue:'Home ground'});
  ops.push({kind:'pain',date:addDays(t,-2),area:'Lower back',lvl:5,text:'After long keeping session'});
  ops.push({kind:'physio',date:addDays(t,-1),area:'Lower back',text:'Mild muscle tightness from keeping. Limit keeping drills to 30 min for 3 days. Core and glute activation daily.'});
- ops.push({kind:'report',date:addDays(t,-15),text:'Blood test',ai:{title:'Blood test',summary:'Vitamin D is low and iron stores are on the low side. Everything else looks normal.',findings:[{name:'Vitamin D',value:'18 ng/mL',range:'30-100',status:'low',meaning:'Low vitamin D can slow recovery and weaken bones.'},{name:'Ferritin',value:'22 ng/mL',range:'15-150',status:'normal',meaning:'Iron stores are okay but on the low side for an athlete.'},{name:'Haemoglobin',value:'12.8 g/dL',range:'12-15.5',status:'normal',meaning:'Fine.'}],do:['Ask the team doctor about a vitamin D supplement','Get 15 minutes of morning sun'],avoid:['Tea or coffee right after iron-rich meals'],askDoctor:['Should I take vitamin D, and how much?','Should I recheck ferritin in 3 months?']}});
+ ops.push({kind:'report',date:addDays(t,-110),text:'Blood test',markers:{vitd:14,ferritin:19,hb:12.1,b12:290,tsh:2.4,crp:1.4,hba1c:5.2,alt:24},ai:{title:'Blood test',summary:'Vitamin D and iron stores were low.',findings:[]}});
+ ops.push({kind:'report',date:addDays(t,-15),text:'Blood test',markers:{vitd:18,ferritin:22,hb:12.8,b12:310,tsh:2.1,crp:0.6,hba1c:5.1,alt:22,ldl:92,hdl:62,tg:84,glucose:86},ai:{title:'Blood test',summary:'Vitamin D is low and iron stores are on the low side. Everything else looks normal.',findings:[{name:'Vitamin D',value:'18 ng/mL',range:'30-100',status:'low',meaning:'Low vitamin D can slow recovery and weaken bones.'},{name:'Ferritin',value:'22 ng/mL',range:'15-150',status:'normal',meaning:'Iron stores are okay but on the low side for an athlete.'},{name:'Haemoglobin',value:'12.8 g/dL',range:'12-15.5',status:'normal',meaning:'Fine.'}],do:['Ask the team doctor about a vitamin D supplement','Get 15 minutes of morning sun'],avoid:['Tea or coffee right after iron-rich meals'],askDoctor:['Should I take vitamin D, and how much?','Should I recheck ferritin in 3 months?']}});
  ops.push({kind:'feedback',date:addDays(t,-3),from:'S&C trainer',text:'Squat depth good. Add hip mobility before keeping sessions. Keep sprints at 80% till back settles.'});
  ops.push({kind:'mind',date:addDays(t,-6),score:68});
  ops.push({kind:'food',date:addDays(t,-1),meal:'Lunch',water:'3',text:'Rice, dal, chicken curry, salad'});
+ if(!special.water?.[t])addWater(1250);
  let ts=Date.now();
  for(const o of ops){for(const k in o)if(o[k]===undefined)delete o[k];o.ts=ts++;o.sample=true;put(newId(),o)}
 }
@@ -796,12 +1023,20 @@ document.addEventListener('change',ev=>{if(ev.target.id==='restorefile'&&ev.targ
 addEventListener('crease:install',()=>render());
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
+ const sp=ev.target.closest('[data-spot]');
+ if(sp){const a=sp.dataset.spot;if($('fmap'))selArea(a);else openLog('pain',{area:a});return}
+ const bars=ev.target.closest('.bars');
+ if(bars){const bs=[...bars.querySelectorAll('div[data-tip]')];if(bs.length){const r=bars.getBoundingClientRect(),i=clamp(Math.floor((ev.clientX-r.left)/r.width*bs.length),0,bs.length-1),bar=bs[i];bs.forEach(x=>x.classList.toggle('sel',x===bar));const tv=bars.previousElementSibling;if(tv?.classList.contains('tipv')){tv.innerHTML=`<b>${esc(bar.dataset.tip)}</b>`}}return}
  const b=ev.target.closest('button');if(!b)return;
  const chip=b.closest('.chips');
  if(chip){
   chip.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
-  b.classList.add('on');return;
+  b.classList.add('on');if(chip.dataset.name==='area'&&$('fmap'))$('fmap').innerHTML=bodyMap({},b.dataset.v);return;
  }
+ if(b.dataset.factor){openFactor(b.dataset.factor);return}
+ if(b.dataset.day){openDay(b.dataset.day);return}
+ if(b.dataset.marker){openMarker(b.dataset.marker);return}
+ if(b.dataset.water){addWater(+b.dataset.water);return}
  if(b.dataset.q){doSend(b.dataset.q);return}
  if(b.dataset.say){say(b.dataset.say);return}
  if(b.dataset.tab){tab=b.dataset.tab;editing=false;render();scrollTo(0,0);return}
@@ -814,10 +1049,12 @@ document.addEventListener('click',ev=>{
  if(b.dataset.mic){startMic(b.dataset.mic,b);return}
  const a=b.dataset.act;
  if(a==='close')closeSheet();
- if(a==='saveProfile'){const name=val('s-name');if(!name){$('s-name').focus();return}window.__setCode?.(val('s-code'));editing=false;tab='home';put('profile',{name,pos:val('s-pos'),sport:pick2('sport'),role:pick2('role'),level:pick2('level'),lang:pick2('lang')||'English'});scrollTo(0,0)}
+ if(a==='saveProfile'){const name=val('s-name');if(!name){$('s-name').focus();return}window.__setCode?.(val('s-code'));editing=false;tab='home';put('profile',{name,pos:val('s-pos'),sport:pick2('sport'),role:pick2('role'),level:pick2('level'),lang:pick2('lang')||'English',sex:pick2('sex')||'Woman'});scrollTo(0,0)}
  if(a==='editProfile'){if(!profile())return;closeSheet();editing=true;render();scrollTo(0,0)}
  if(a==='cancelEdit'){editing=false;render()}
  if(a==='plan')doPlan();
+ if(a==='why')openWhy();
+ if(a==='more'){showAll=true;render()}
  if(a==='export')openExport();
  if(a==='install'&&window.__install){window.__install.prompt();window.__install.userChoice.finally(()=>{window.__install=null;render()})}
  if(a==='backup')window.__backup?.().catch(()=>toast('Could not make the backup.'));
