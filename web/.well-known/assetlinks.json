@@ -1,5 +1,0 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": { "namespace": "android_app", "package_name": "app.crease.athlete",
-              "sha256_cert_fingerprints": ["66:31:BD:23:AC:60:3E:15:49:39:0C:7A:16:6B:84:0B:4D:17:7F:98:DE:E0:E8:A5:F2:3F:5F:C1:FA:86:E7:12"] }
-}]

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Crease</string>
+    <string name="title_activity_main">Crease</string>
+    <string name="package_name">app.crease.athlete</string>
+    <string name="custom_url_scheme">app.crease.athlete</string>
+</resources>

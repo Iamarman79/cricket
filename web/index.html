@@ -163,6 +163,10 @@ button.big>.c{margin:0}button.big{border:0;background:none;padding:0;color:inher
 .tipv{font-size:13px;color:var(--soft);min-height:20px;margin:-6px 0 6px}
 .okm summary{list-style:none;border-top:1px solid var(--line)}.okm summary::-webkit-details-marker{display:none}
 .rw.more{justify-content:center;font-weight:600;color:var(--soft)}
+.tiles4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tiles4 span{font-size:12px;color:var(--soft);display:block}.tiles4 b{font-size:20px;display:block;line-height:1.2}.tiles4 small{font-size:11px;color:var(--faint);display:block;line-height:1.3}
+.rw.solo{background:var(--card);border-radius:24px;box-shadow:var(--sh);margin-bottom:12px}
+input[type=time]{width:100%;min-height:50px;padding:12px 14px;border-radius:14px;border:0;background:var(--card);box-shadow:var(--sh);font-size:16px}
+@media(max-width:380px){.tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.duo{grid-template-columns:1fr}}
 @media(max-width:380px){.big{width:128px;height:128px}.big b{font-size:38px}.stat{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){.sheet.open .pan{animation:up .22s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(40px)}}.track i,.big circle{transition:all .6s}}
@@ -209,7 +213,7 @@ function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(con
 function lsSave(){try{const o={...special};entries.forEach((v,k)=>o[k]=v);localStorage.setItem(LS,JSON.stringify(o))}catch(e){}}
 async function put(id,obj){
  if(obj.kind)entries.set(id,{...obj,id});else special[id]=obj;
- render();
+ render();if(ready&&id!=='band'&&id!=='settings')scheduleReminders?.();
  if(useLocal){lsSave();return}
  try{await db.doc(path+'/'+id).set(obj)}catch(e){toast('Could not save. Check your connection.')}
 }
@@ -254,8 +258,8 @@ const onDay=(k,d)=>list(k).filter(e=>e.date===d);
 const profile=()=>special.profile||null;
 function loadOn(d){return onDay('train',d).reduce((s,e)=>s+(+e.mins||0)*(+e.rpe||0),0)+onDay('match',d).reduce((s,e)=>s+(+e.mins||240)*7,0)}
 function acwr(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}c/=4;return c>0?a/c:null}
-function rhrBase(d){const v=[];for(let i=1;i<=14;i++){const c=onDay('checkin',addDays(d,-i))[0];if(c&&+c.rhr)v.push(+c.rhr)}return v.length>=4?v.reduce((a,b)=>a+b,0)/v.length:null}
-function rhrHigh(d){const c=onDay('checkin',d)[0];const b=rhrBase(d);return !!(c&&+c.rhr&&b&&+c.rhr-b>=5)}
+function rhrBase(d){const v=[];for(let i=1;i<=14;i++){const r=rhrOf(addDays(d,-i));if(r)v.push(r)}return v.length>=4?v.reduce((a,b)=>a+b,0)/v.length:null}
+function rhrHigh(d){const r=rhrOf(d),b=rhrBase(d);return !!(r&&b&&r-b>=5)}
 function dayReady(d){
  const c=onDay('checkin',d)[0];if(!c)return null;
  const n=v=>((+v||3)-1)/4,sl=Math.min((+c.sleepH||0)/8,1);
@@ -402,7 +406,7 @@ function factors(d){
   {k:'energy',l:'Energy',v:n(c.energy),d:`Energy ${lw(c.energy)}`},
   {k:'mind',l:'Mind',v:Math.round((n(c.mood)+n(c.calm))/2),d:`Mood ${lw(c.mood)}, stress ${lw(c.calm)}`}];
  const L=loadNums();if(L.w!=null)f.push({k:'load',l:'Load',v:Math.round(clamp(100-Math.max(0,L.w-.8)*90,20,100)),d:`Ratio ${L.w.toFixed(2)}: this week ${L.a} vs usual ${L.c}`});
- const b=rhrBase(d);if(+c.rhr&&b)f.push({k:'heart',l:'Heart',v:Math.round(clamp(85-(+c.rhr-b)*6,0,100)),d:`Resting ${c.rhr} bpm, usual ${Math.round(b)}`});
+ const b=rhrBase(d),rr=rhrOf(d);if(rr&&b)f.push({k:'heart',l:'Heart',v:Math.round(clamp(85-(rr-b)*6,0,100)),d:`Resting ${rr} bpm, usual ${Math.round(b)}`});
  return f;
 }
 function facBars(f){return `<div class="fac">${f.map(x=>`<button data-factor="${x.k}"><span>${x.l}</span><div class="track"><i style="width:${x.v}%;background:${col(x.v)}"></i></div><b class="num">${x.v}</b></button>`).join('')}</div>`}
@@ -459,6 +463,73 @@ function waterGoal(d=today()){return 3000+(onDay('train',d).length||onDay('match
 function waterOn(d=today()){const ml=+(special.water?.[d]||0),f=Math.max(0,...onDay('food',d).map(e=>(+e.water||0)*1000));return Math.max(ml,f)}
 function addWater(ml){const w={...(special.water||{})},d=today();w[d]=Math.max(0,waterOn(d)+ml);for(const k in w)if(daysBetween(k,d)>60)delete w[k];put('water',w)}
 
+/* ---------- band (Health Connect) + phone reminders ---------- */
+const NV=window.__native||{isNative:false};
+const bandOn=d=>special.band?.[d]||null;
+const rhrOf=d=>+(onDay('checkin',d)[0]?.rhr)||+(bandOn(d)?.rhr)||0;
+const sett=()=>special.settings||{};
+const setSett=o=>put('settings',{...sett(),...o});
+const hi=()=>/Hindi|Hinglish/.test(profile()?.lang||'');
+async function syncBand(ask=false,quiet=false){
+ if(!NV.isNative)return;
+ busy.sync=1;render();
+ try{const r=await NV.healthSync(ask?30:7,ask);
+  if(r.ok){const b={...(special.band||{})};for(const d in r.days)b[d]={...(b[d]||{}),...r.days[d]};for(const k in b)if(daysBetween(k,today())>90)delete b[k];await put('band',b);await setSett({hc:true,lastSync:Date.now()});if(!quiet)toast(r.msg)}
+  else{if(!quiet)toast(r.msg);if(r.missing&&ask)NV.openHealthSettings?.()}
+ }catch(e){if(!quiet)toast('Could not read Health Connect. Try again.')}
+ busy.sync=0;render();
+}
+function typWake(){const ws=[...Array(7)].map((_,i)=>bandOn(addDays(today(),-i))?.wake).filter(Boolean).map(w=>{const[h,m]=w.split(':').map(Number);return h*60+m}).filter(m=>m>240&&m<720).sort((a,b)=>a-b);return ws.length?ws[ws.length>>1]:null}
+const toMin=s=>{const[h,m]=String(s||'').split(':').map(Number);return h*60+(m||0)};
+const fmtT=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60;return `${h%12||12}:${String(mm).padStart(2,'0')} ${h<12?'am':'pm'}`};
+function buildReminders(){
+ const S=sett(),out=[],H=hi(),wake=S.wake?toMin(S.wake):(typWake()??450),bed=toMin(S.bed||'22:30'),t=today();
+ const at=(d,min)=>{const x=parseD(d);x.setMinutes(min);return x.getTime()};
+ const sore=list('pain').filter(e=>+e.lvl>=4&&daysBetween(e.date,t)<=2)[0];
+ for(let i=0;i<3;i++){const d=addDays(t,i);
+  const mt=list('fixture').find(f=>f.date===d),tm=list('fixture').find(f=>f.date===addDays(d,1));
+  if(!onDay('checkin',d).length)out.push({at:at(d,wake+20),route:'checkin',title:mt?(H?`Match day vs ${mt.opp}!`:`Match day vs ${mt.opp}!`):(H?'Good morning! 30 second check-in':'Good morning! 30-second check-in'),body:mt?(H?'Pehle check-in karo. Match se 3 ghante pehle proper khana, aur din bhar paani.':'Check in first. Eat a proper meal 3 hours before, and sip water all day.'):sore&&i===0?(H?`Aaj ${sore.area} kaisa hai? Check-in mein batao.`:`How is your ${sore.area.toLowerCase()} today? Tell me in the check-in.`):(H?'Neend, body aur mood batao. Aaj ka plan ready ho jayega.':'Tell me about sleep, body and mood. Your plan for today will be ready.')});
+  for(const [min,frac] of [[toMin('11:30'),.35],[toMin('16:00'),.65]]){if(i===0&&waterOn()>=waterGoal()*frac)continue;out.push({at:at(d,min),route:'water',title:H?'Paani break':'Water break',body:i===0?(H?`Abhi tak ${(waterOn()/1000).toFixed(1)} L. Ek bottle pee lo.`:`${(waterOn()/1000).toFixed(1)} L so far today. Drink a bottle now.`):(H?'Do glass paani pee lo.':'Drink two glasses of water now.')})}
+  if(tm)out.push({at:at(d,20*60),route:'home',title:H?`Kal match vs ${tm.opp}`:`Match tomorrow vs ${tm.opp}`,body:H?`Kit pack karo, paani piyo, ${fmtT(bed)} tak so jao.`:`Pack your kit, drink water, and be in bed by ${fmtT(bed)}.`});
+  out.push({at:at(d,bed-45),route:'home',title:H?'Sone ka time aa raha hai':'Wind down',body:H?'Phone side mein rakho. Neend hi best recovery hai.':'Put the phone away soon. Sleep is your best recovery.'});
+  if(parseD(d).getDay()===0&&!list('mind').some(m=>daysBetween(m.date,d)<6))out.push({at:at(d,19*60),route:'mind',title:H?'Weekly mind check':'Weekly mind check',body:H?'1 minute. Apne mann ka haal batao.':'1 minute. How has your head been this week?'});
+ }
+ return out.sort((a,b)=>a.at-b.at);
+}
+let remT=null;
+function scheduleReminders(){if(!NV.isNative)return;clearTimeout(remT);remT=setTimeout(async()=>{try{await NV.schedule(sett().rem===false?[]:buildReminders())}catch(e){}},2500)}
+function bandCard(){
+ if(!NV.isNative)return '';
+ const S=sett(),t=today(),b=bandOn(t)||bandOn(addDays(t,-1));
+ if(!S.hc)return `<button class="rw solo" data-act="hcConnect"><span class="ico" style="background:#0ea5e91f;color:#0ea5e9">${ic('heart',20)}</span><span class="tx"><b>Connect your Noise band</b><span>Sleep, heart rate and steps fill in by themselves</span></span>${busy.sync?'<span class="muted">…</span>':ic('chev',18)}</button>`;
+ if(!b)return `<button class="rw solo" data-act="hcSync"><span class="ico" style="background:#0ea5e91f;color:#0ea5e9">${ic('refresh',20)}</span><span class="tx"><b>No band data for last night yet</b><span>Open NoiseFit once so it syncs, then tap here</span></span></button>`;
+ const base=rhrBase(t),ys=bandOn(addDays(t,-1))?.steps;
+ const tiles=[['Sleep',b.sleepH!=null?b.sleepH+' h':'–',b.bed&&b.wake?`${fmtT(toMin(b.bed))} – ${fmtT(toMin(b.wake))}`:'',b.sleepH>=7.5?'var(--g)':b.sleepH>=6?'var(--a)':'var(--r)'],['Deep',b.deepH!=null?b.deepH+' h':'–',b.remH!=null?'REM '+b.remH+' h':'',null],['Resting HR',b.rhr?b.rhr+'':'–',base&&b.rhr?(b.rhr-base>=5?'High, +':b.rhr-base<=-2?'Low, ':'Normal, ')+Math.round(b.rhr-base)+' vs usual':'bpm',base&&b.rhr&&b.rhr-base>=5?'var(--r)':null],['Steps',ys!=null?ys.toLocaleString():'–','yesterday',null]];
+ return `<div class="card"><div class="chd"><h2>Last night from your band</h2><button class="lnk" data-act="hcSync" style="margin:0">${busy.sync?'Syncing…':S.lastSync?'Synced '+ago(S.lastSync):'Sync'}</button></div><div class="tiles4">${tiles.map(([l,v,s,c])=>`<div><span>${l}</span><b class="num"${c?` style="color:${c}"`:''}>${esc(v)}</b><small>${esc(s)}</small></div>`).join('')}</div></div>`;
+}
+const ago=ts=>{const m=Math.round((Date.now()-ts)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function phoneRows(){
+ if(!NV.isNative)return '';
+ const S=sett();
+ return `<div class="sec">Phone</div><div class="rows"><button class="rw" data-act="${S.hc?'hcSync':'hcConnect'}"><span class="ico" style="background:var(--card2)">${ic('heart',20)}</span><span class="tx"><b>Noise band (Health Connect)</b><span>${S.hc?'Connected · synced '+(S.lastSync?ago(S.lastSync):'never'):'Not connected'}</span></span>${ic('chev',18)}</button><button class="rw" data-act="remSet"><span class="ico" style="background:var(--card2)">${ic('cal',20)}</span><span class="tx"><b>Reminders</b><span>${S.rem===false?'Off':'Check-in, water, bedtime and match day'}</span></span>${ic('chev',18)}</button></div>`;
+}
+async function openReminders(){
+ const S=sett(),perm=await NV.notifPermission(false);
+ const w=S.wake||(typWake()!=null?`${String(Math.floor(typWake()/60)).padStart(2,'0')}:${String(typWake()%60).padStart(2,'0')}`:'07:30');
+ openPanel(`<div class="sh"><h2>Reminders</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 14px">Short nudges on your phone: morning check-in, water, bedtime, the night before a match and match morning.</p>
+ ${perm!=='granted'?`<button class="btn red wide" data-act="remAllow" style="margin-bottom:14px">Allow notifications</button>`:''}
+ <div class="f"><span class="l">Reminders</span>${chips('rem',['On','Off'],S.rem===false?'Off':'On')}</div>
+ <div class="row"><div class="f"><label for="r-wake">I usually wake at</label><input type="time" id="r-wake" value="${w}"></div><div class="f"><label for="r-bed">I go to bed at</label><input type="time" id="r-bed" value="${S.bed||'22:30'}"></div></div>
+ <button class="btn wide" data-act="remSave">Save</button>`);
+}
+function initNativeApp(){
+ if(!NV.isNative)return;
+ document.body.classList.add('native');
+ const go=()=>{const S=sett();if(S.hc&&(!S.lastSync||Date.now()-S.lastSync>2*36e5))syncBand(false,true);scheduleReminders()};
+ go();NV.onResume(go);
+ NV.onTap(r=>{closeSheet();tab='home';render();if(r==='checkin'&&!onDay('checkin',today()).length)openLog('checkin');else if(r==='mind')openLog('mind')});
+}
+
 /* ---------- describe ---------- */
 function describe(e){
  switch(e.kind){
@@ -484,6 +555,7 @@ function context(){
  lines.push(`Scores: readiness ${s.r??'n/a'}, recovery ${s.rec??'n/a'}, mind ${s.mind??'n/a'}, acute:chronic training load ratio ${s.w?s.w.toFixed(2):'n/a'}.`);
  const LB=labs();if(LB.length)lines.push('Blood markers (latest): '+LB.map(x=>`${x.m.name} ${x.v} ${x.m.unit} (${x.dir==='ok'?'in range':x.dir+', '+ST[x.st][0].toLowerCase()}, ${x.date})`).join('; '));
  const B=bodyNow();if(B.items.length)lines.push('Body areas to watch: '+B.items.map(i=>`${i.area} ${i.src==='pain'?'pain '+i.lvl+'/10':'physio treating'} since ${i.date}`).join('; '));
+ const bd=[...Array(7)].map((_,i)=>addDays(t,-i)).filter(d=>bandOn(d));if(bd.length)lines.push('Noise band (Health Connect): '+bd.map(d=>{const b=bandOn(d);return `${d} sleep ${b.sleepH??'?'}h${b.deepH!=null?' deep '+b.deepH+'h':''}${b.bed?' bed '+b.bed+' wake '+b.wake:''}${b.rhr?' RHR '+b.rhr:''}${b.hrv?' HRV '+b.hrv:''}${b.steps!=null?' steps '+b.steps:''}`}).join('; '));
  lines.push(`Water today: ${(waterOn()/1000).toFixed(1)} L of ${waterGoal()/1000} L goal.`);
  const fx=list('fixture').filter(f=>f.date>=t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
  if(fx.length)lines.push('Upcoming: '+fx.map(f=>`${f.date} ${describe(f)}`).join('; '));
@@ -597,6 +669,7 @@ function homeView(){
  if(f)h+=facBars(f);
  h+=weekStrip()+`</div>`;
  if(!onDay('checkin',t).length)h+=`<button class="cta" data-log="checkin"><span class="ico">${ic('sun',22)}</span><span style="flex:1"><b>Morning check-in</b><span>30 seconds. Unlocks today's scores and plan.</span></span>${ic('chev',20)}</button>`;
+ h+=bandCard();
  h+=`<div class="qa">${[['train','Training'],['food','Food'],['pain','Pain'],['match','Match'],['report','Report']].map(([k,l])=>`<button data-log="${k}">${icoBox(k,28)}${l}</button>`).join('')}</div>`;
  if(s.mind!=null&&s.mind<40)h+=`<div class="card help"><h2>Tough few days?</h2><p style="margin:0">That's normal for athletes, and it helps to talk. Speak to someone you trust today: a teammate, family or your coach. Free, private help: Tele-MANAS <b>14416</b> (India, 24x7).</p></div>`;
  // coach
@@ -632,6 +705,7 @@ function homeView(){
  const fl=list().filter(e=>e.kind!=='fixture'),fe=fl.slice(0,showAll?40:6);
  if(fe.length)h+=`<div class="sec">Recent</div><div class="rows">${fe.map(row).join('')}${fl.length>6&&!showAll?`<button class="rw more" data-act="more">Show more</button>`:''}</div>`;
  h+=`<div class="sec">More</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Profile and language</b><span>${esc(profile()?.role||'')} · coach speaks ${esc(profile()?.lang||'English')}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
+ h+=phoneRows();
  h+=`<div class="sec">Your data</div><div class="rows">${window.__install?`<button class="rw" data-act="install"><span class="ico" style="background:var(--acc2);color:var(--acc)">${ic('plus',20)}</span><span class="tx"><b>Install Crease on this phone</b><span>Adds the app icon to your home screen</span></span>${ic('chev',18)}</button>`:''}<button class="rw" data-act="backup"><span class="ico" style="background:var(--card2)">${ic('file',20)}</span><span class="tx"><b>Back up my data</b><span>Saves one file with all your logs and photos</span></span>${ic('chev',18)}</button><label class="rw" for="restorefile" style="cursor:pointer"><span class="ico" style="background:var(--card2)">${ic('refresh',20)}</span><span class="tx"><b>Restore from a backup</b><span>Replaces what is on this phone</span></span>${ic('chev',18)}</label><input type="file" id="restorefile" accept="application/json,.json" hidden></div><p class="foot">Your logs stay private on this phone. Only what you ask the coach is sent to the AI, and it is not stored.</p>`;
  return h;
 }
@@ -748,6 +822,13 @@ function openLog(kind,preset){
  else $('pan').innerHTML=`<form id="logform" data-kind="${kind}"><div class="sh" style="margin-bottom:0"><span></span><button type="button" class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>${FORMS[kind]()}<div id="ferr" class="muted"></div><div class="row"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn red" type="submit">Save</button></div></form>`;
  $('sheet').classList.add('open');$('pan').scrollTop=0;
  if(preset?.area)selArea(preset.area);
+ if(kind==='checkin')prefillBand();
+}
+function prefillBand(){
+ const d=val('l-date')||today(),b=bandOn(d),y=bandOn(addDays(d,-1));if(!b&&!y)return;
+ if(b?.sleepH){const h=clamp(Math.round(b.sleepH),4,10);const x=$('pan').querySelector(`.chips[data-name="sleepH"] button[data-v="${h}"]`);if(x){x.parentNode.querySelectorAll('button').forEach(z=>z.classList.remove('on'));x.classList.add('on')}}
+ const set=(i,v)=>{if(v!=null&&$(i)&&!$(i).value)$(i).value=v};set('l-rhr',b?.rhr);set('l-deep',b?.deepH);set('l-steps',y?.steps);
+ const m=$('bandmsg');if(m)m.textContent=b?`Filled from your band: ${b.sleepH??'?'} h sleep${b.rhr?', resting HR '+b.rhr:''}.`:'';if(b&&$('bandbox'))$('bandbox').open=true;
 }
 function closeSheet(){stopMic();$('sheet').classList.remove('open');$('pan').innerHTML=''}
 const pick=n=>$('pan').querySelector(`.chips[data-name="${n}"] .on`)?.dataset.v??'';
@@ -1054,6 +1135,11 @@ document.addEventListener('click',ev=>{
  if(a==='cancelEdit'){editing=false;render()}
  if(a==='plan')doPlan();
  if(a==='why')openWhy();
+ if(a==='hcConnect')syncBand(true);
+ if(a==='hcSync')syncBand(false);
+ if(a==='remSet')openReminders();
+ if(a==='remAllow')NV.notifPermission(true).then(()=>{scheduleReminders();openReminders()});
+ if(a==='remSave'){const on=$('pan').querySelector('.chips[data-name="rem"] .on')?.dataset.v!=='Off';setSett({rem:on,wake:val('r-wake'),bed:val('r-bed')}).then(()=>{scheduleReminders();closeSheet();toast(on?'Reminders saved.':'Reminders off.')});if(on)NV.notifPermission(true)}
  if(a==='more'){showAll=true;render()}
  if(a==='export')openExport();
  if(a==='install'&&window.__install){window.__install.prompt();window.__install.userChoice.finally(()=>{window.__install=null;render()})}
@@ -1078,7 +1164,7 @@ $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeSheet()}
 [['home','home','Home'],['coach','chat','Coach'],['progress','chart','Progress'],['matches','trophy','Matches']].forEach(([t,i,l])=>$('nb-'+t).innerHTML=ic(i,22)+l);$('plus').innerHTML=ic('plus',26,2.2);
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({tab}));
-const start=d=>{if(d?.tab)tab=d.tab;render();initStore()};
+const start=d=>{if(d?.tab)tab=d.tab;render();initStore().then(()=>{const w=()=>ready?initNativeApp():setTimeout(w,300);w()})};
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>

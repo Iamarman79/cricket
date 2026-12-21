@@ -1,0 +1,12 @@
+{
+  "appId": "app.crease.athlete",
+  "appName": "Crease",
+  "webDir": "www",
+  "server": {
+    "url": "https://crease-athlete.vercel.app/?source=android",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": { "backgroundColor": "#f5f5f4" },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_crease", "iconColor": "#e11d48" } }
+}

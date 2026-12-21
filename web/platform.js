@@ -79,6 +79,65 @@
  /* ---------- downloads ---------- */
  const downloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);return {status:'saved'}}};
 
+ /* ---------- Android app (Capacitor): native share, voice, read-aloud, Health Connect, reminders ---------- */
+ const Cap=window.Capacitor,isNative=!!(Cap&&Cap.isNativePlatform&&Cap.isNativePlatform());
+ const NP=n=>Cap&&Cap.Plugins&&Cap.Plugins[n];
+ if(isNative){
+  const b64=b=>toDataURL(b).then(u=>u.slice(u.indexOf(',')+1));
+  downloads.save=async({filename,data})=>{
+   const b=data instanceof Blob?data:new Blob([data]);
+   const w=await NP('Filesystem').writeFile({path:filename,data:await b64(b),directory:'CACHE'});
+   try{await NP('Share').share({title:filename,files:[w.uri],dialogTitle:'Send or save'})}catch(e){if(!/cancel/i.test(String(e&&e.message)))throw e}
+   return {status:'saved'};
+  };
+  if(NP('TextToSpeech')){const T=NP('TextToSpeech'),cbs=[];const st=x=>cbs.forEach(f=>f({state:x}));
+   tts={onState:f=>cbs.push(f),stop:()=>{T.stop().catch(()=>{});st('idle')},
+    speak:async text=>{const hi=/[\u0900-\u097F]/.test(text);st('speaking');try{await T.speak({text:String(text),lang:hi?'hi-IN':langTag(),rate:.95})}finally{st('idle')}}};
+  }
+  if(NP('SpeechRecognition')){const S=NP('SpeechRecognition'),cb={p:[],f:[],s:[]};let last='',on=false;
+   S.addListener('partialResults',d=>{last=(d.matches&&d.matches[0])||'';cb.p.forEach(f=>f({text:last}))});
+   S.addListener('listeningState',d=>{if(d.status==='stopped'&&on){on=false;if(last)cb.f.forEach(f=>f({text:last}));last='';cb.s.forEach(f=>f({state:'idle',reason:'stopped'}))}});
+   dictation={onPartial:f=>cb.p.push(f),onFinal:f=>cb.f.push(f),onState:f=>cb.s.push(f),
+    async start(){const pm=await S.requestPermissions();if(pm.speechRecognition!=='granted')throw {code:'not_granted'};
+     last='';on=true;cb.s.forEach(f=>f({state:'listening'}));S.start({language:langTag(),partialResults:true,popup:false,maxResults:1}).catch(()=>{on=false;cb.s.forEach(f=>f({state:'idle'}))})},
+    stop:async()=>{try{await S.stop()}catch(e){}}};
+  }
+ }
+ const pad2=n=>String(n).padStart(2,'0'),dkey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`,hm=iso=>{const d=new Date(iso);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+ window.__native={
+  isNative,
+  async healthStatus(){if(!isNative||!NP('Health'))return 'none';const a=await NP('Health').isAvailable().catch(()=>({available:false}));return a.available?'ok':'missing'},
+  openHealthSettings(){return NP('Health')?.openHealthConnectSettings().catch(()=>{})},
+  async healthSync(days=14,ask=false){
+   const H=NP('Health');if(!H)return {ok:false,msg:'Only in the Android app.'};
+   const a=await H.isAvailable().catch(()=>({available:false}));if(!a.available)return {ok:false,missing:true,msg:'Health Connect is not on this phone. Install "Health Connect" from the Play Store, then try again.'};
+   const read=['sleep','restingHeartRate','heartRateVariability','steps','heartRate'];
+   if(ask){const au=await H.requestAuthorization({read}).catch(()=>null);if(!au||!(au.readAuthorized||[]).includes('sleep'))return {ok:false,msg:'Crease needs sleep access. Open Health Connect and allow it.'}}
+   const end=new Date(),start=new Date(end-days*864e5),range={startDate:start.toISOString(),endDate:end.toISOString()},out={},row=d=>out[d]=out[d]||{};
+   const sl=await H.readSamples({dataType:'sleep',...range,limit:500,ascending:true}).catch(()=>({samples:[]}));
+   const by={};for(const s of sl.samples||[]){const d=dkey(new Date(s.endDate));(by[d]=by[d]||[]).push(s)}
+   for(const d in by){const dur=s=>(new Date(s.endDate)-new Date(s.startDate))/6e4;const m=by[d].sort((x,y)=>dur(y)-dur(x))[0];let deep=0,rem=0,awake=0;
+    for(const g of m.stages||[]){if(g.stage==='deep')deep+=g.durationMinutes;else if(g.stage==='rem')rem+=g.durationMinutes;else if(g.stage==='awake')awake+=g.durationMinutes}
+    const r=row(d);r.sleepH=Math.round((dur(m)-awake)/6)/10;if(deep)r.deepH=Math.round(deep/6)/10;if(rem)r.remH=Math.round(rem/6)/10;r.bed=hm(m.startDate);r.wake=hm(m.endDate)}
+   const avgBy=async(t,f)=>{const res=await H.readSamples({dataType:t,...range,limit:1000,ascending:true}).catch(()=>({samples:[]}));const acc={};for(const s of res.samples||[]){const d=dkey(new Date(s.startDate));(acc[d]=acc[d]||[]).push(s.value)}for(const d in acc)row(d)[f]=Math.round(acc[d].reduce((x,y)=>x+y,0)/acc[d].length);return Object.keys(acc).length};
+   if(!await avgBy('restingHeartRate','rhr')){const hr=await H.readSamples({dataType:'heartRate',...range,limit:5000,ascending:true}).catch(()=>({samples:[]}));const acc={};
+    for(const s of hr.samples||[]){const t=new Date(s.startDate);if(t.getHours()<=7){const d=dkey(t);(acc[d]=acc[d]||[]).push(s.value)}}
+    for(const d in acc){const v=acc[d].sort((x,y)=>x-y),lo=v.slice(0,Math.max(1,Math.round(v.length*.1)));row(d).rhr=Math.round(lo.reduce((x,y)=>x+y,0)/lo.length)}}
+   await avgBy('heartRateVariability','hrv');
+   const st=await H.queryAggregated({dataType:'steps',...range,bucket:'day',aggregation:'sum'}).catch(()=>({samples:[]}));for(const s of st.samples||[])row(dkey(new Date(s.startDate))).steps=Math.round(s.value);
+   const n=Object.keys(out).length;return n?{ok:true,days:out,msg:`Synced ${n} days from your band`}:{ok:false,msg:'No data yet. In the NoiseFit app, turn on Health Connect sharing for sleep, heart rate and steps.'};
+  },
+  async notifPermission(ask=false){const L=NP('LocalNotifications');if(!L)return 'none';let p=await L.checkPermissions();if(p.display!=='granted'&&ask)p=await L.requestPermissions();return p.display},
+  async schedule(list){const L=NP('LocalNotifications');if(!L)return 0;if((await L.checkPermissions()).display!=='granted')return 0;
+   await L.createChannel({id:'crease',name:'Coach reminders',description:'Check-in, water, sleep and match reminders',importance:4,vibration:true}).catch(()=>{});
+   const pend=await L.getPending().catch(()=>({notifications:[]}));const ours=(pend.notifications||[]).filter(n=>n.id>=7000&&n.id<8000);if(ours.length)await L.cancel({notifications:ours.map(n=>({id:n.id}))});
+   const now=Date.now()+30000,fut=list.filter(n=>n.at>now).slice(0,48);
+   if(fut.length)await L.schedule({notifications:fut.map((n,i)=>({id:7000+i,title:n.title,body:n.body,channelId:'crease',schedule:{at:new Date(n.at),allowWhileIdle:true},extra:{route:n.route||''}}))});
+   return fut.length},
+  onTap(cb){NP('LocalNotifications')?.addListener('localNotificationActionPerformed',e=>cb((e.notification.extra||{}).route||''))},
+  onResume(cb){NP('App')?.addListener('appStateChange',s=>{if(s.isActive)cb()})}
+ };
+
  const caps={sample,assets,dictation,tts,downloads};
  window.claude={use:async n=>caps[n]||null};
 
@@ -100,6 +159,6 @@
  /* ---------- install + offline ---------- */
  window.__install=null;
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__install=e;dispatchEvent(new Event('crease:install'))});
- if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+ if('serviceWorker' in navigator&&!isNative)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
  if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 })();
