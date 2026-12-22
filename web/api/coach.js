@@ -2,6 +2,7 @@
 // Nothing is stored here. Access is limited to people who have the app code.
 const MAX_INPUT = 120000;
 const hits = new Map();
+let lastGood = null; // model that last worked on this instance
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -31,23 +32,30 @@ module.exports = async (req, res) => {
     ...imgs.map(url => ({ type: 'image_url', image_url: { url } })),
     { type: 'text', text: input + (json ? '\n\nReply with valid JSON only. No code fences, no extra text.' : '') }
   ];
+  // Best model first. If the account can't use it (free tier, no credit), fall back to
+  // models the AI Gateway free tier allows, so the coach keeps working.
+  const models = [...new Set([process.env.CREASE_MODEL, 'anthropic/claude-sonnet-5.5', 'google/gemini-2.5-flash', 'openai/gpt-5.2'].filter(Boolean))];
+  const start = models.includes(lastGood) ? models.indexOf(lastGood) : 0;
   try {
-    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: process.env.CREASE_MODEL || 'anthropic/claude-sonnet-5.5',
-        max_tokens: 1500,
-        messages: [{ role: 'user', content }]
-      })
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      console.error('gateway error', r.status, d && d.error && d.error.message);
-      if (r.status === 401 || r.status === 402 || r.status === 403) return res.status(503).json({ error: 'ai_off' });
+    let blocked = false;
+    for (const model of models.slice(start)) {
+      const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: 'user', content }] })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        lastGood = model;
+        let text = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
+        if (json) text = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+        return res.status(200).json({ text, model });
+      }
+      console.error('gateway error', model, r.status, d && d.error && d.error.message);
+      if (r.status === 401 || r.status === 402 || r.status === 403) { blocked = true; continue; }
       return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai' });
     }
-    return res.status(200).json({ text: (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '' });
+    return res.status(blocked ? 503 : 502).json({ error: blocked ? 'ai_off' : 'ai' });
   } catch (e) {
     console.error('coach failed', e && e.message);
     return res.status(502).json({ error: 'ai' });
