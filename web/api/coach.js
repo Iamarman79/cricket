@@ -7,8 +7,10 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
 
-  const code = process.env.CREASE_CODE;
-  if (code && req.headers['x-crease-code'] !== code) return res.status(401).json({ error: 'code' });
+  // One or more app codes, comma separated (one per tester group if needed).
+  const codes = String(process.env.CREASE_CODE || '').split(',').map(c => c.trim().toUpperCase()).filter(Boolean);
+  const given = String(req.headers['x-crease-code'] || '').trim().toUpperCase();
+  if (codes.length && !codes.includes(given)) return res.status(401).json({ error: 'code' });
 
   // simple per-instance rate limit: 30 requests a minute per IP
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'x';
@@ -42,6 +44,7 @@ module.exports = async (req, res) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       console.error('gateway error', r.status, d && d.error && d.error.message);
+      if (r.status === 401 || r.status === 402 || r.status === 403) return res.status(503).json({ error: 'ai_off' });
       return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai' });
     }
     return res.status(200).json({ text: (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '' });

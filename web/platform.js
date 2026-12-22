@@ -31,6 +31,7 @@
   catch(e){throw {code:'offline',message:'Could not reach the coach. Check your internet.'}}
   if(r.status===401)throw {code:'no_code',message:'Add your app code in Profile to use the coach.'};
   if(r.status===429)throw {code:'rate_limited',message:'The coach is busy. Try again in a minute.'};
+  if(r.status===503)throw {code:'ai_off',message:'The AI coach is switched off for this test. Everything else works.'};
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw {code:'error',message:'The coach could not answer right now. Try again.'};
   const text=d.text||'';

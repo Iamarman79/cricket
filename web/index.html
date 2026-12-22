@@ -164,6 +164,13 @@ button.big>.c{margin:0}button.big{border:0;background:none;padding:0;color:inher
 .okm summary{list-style:none;border-top:1px solid var(--line)}.okm summary::-webkit-details-marker{display:none}
 .rw.more{justify-content:center;font-weight:600;color:var(--soft)}
 .big4{grid-template-columns:repeat(2,minmax(0,1fr))}.big4 .tile{min-height:120px;font-size:16px}
+.norm{font-size:13px;color:var(--soft)}
+.stk{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--acc);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.stk+.week{border-top:0;margin-top:6px;padding-top:0}
+.gl{margin-bottom:14px}.gl span{font-size:14px;color:var(--soft)}.gl b{font-size:14px}
+.cal{margin-top:6px}.calh,.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.calh span{font-size:11px;color:var(--faint);text-align:center;font-weight:600}.calg{margin-top:6px}.calg button,.calg i{aspect-ratio:1;border:0;border-radius:8px;padding:0;display:block}.calg i{visibility:hidden}.calg .t{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink)}
+.why2{margin:-6px 0 16px;font-size:13px}.sc{background:var(--acc2);box-shadow:none}.sc label{color:var(--acc)}
+.more>summary{list-style:none;margin-bottom:4px}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{display:none}
+.fbc{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .tiles4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tiles4 span{font-size:12px;color:var(--soft);display:block}.tiles4 b{font-size:20px;display:block;line-height:1.2}.tiles4 small{font-size:11px;color:var(--faint);display:block;line-height:1.3}
 .rw.solo{background:var(--card);border-radius:24px;box-shadow:var(--sh);margin-bottom:12px}
 input[type=time]{width:100%;min-height:50px;padding:12px 14px;border-radius:14px;border:0;background:var(--card);box-shadow:var(--sh);font-size:16px}
@@ -258,7 +265,8 @@ const list=k=>[...entries.values()].filter(e=>!k||e.kind===k).sort((a,b)=>b.date
 const onDay=(k,d)=>list(k).filter(e=>e.date===d);
 const profile=()=>special.profile||null;
 function loadOn(d){return onDay('train',d).reduce((s,e)=>s+(+e.mins||0)*(+e.rpe||0),0)+onDay('match',d).reduce((s,e)=>s+(+e.mins||240)*7,0)}
-function acwr(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}c/=4;return c>0?a/c:null}
+function histDays(){const ds=list().filter(e=>e.kind!=='fixture').map(e=>e.date);if(!ds.length)return 0;return daysBetween(ds.reduce((a,b)=>a<b?a:b),today())+1}
+function acwr(){if(histDays()<21)return null;const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}c/=4;return c>0?a/c:null}
 function rhrBase(d){const v=[];for(let i=1;i<=14;i++){const r=rhrOf(addDays(d,-i));if(r)v.push(r)}return v.length>=4?v.reduce((a,b)=>a+b,0)/v.length:null}
 function rhrHigh(d){const r=rhrOf(d),b=rhrBase(d);return !!(r&&b&&r-b>=5)}
 function dayReady(d){
@@ -398,7 +406,7 @@ function openMarker(k){
 
 /* ---------- readiness factors ---------- */
 const FTIP={sleep:'Aim for 8 to 9 hours. After a short night, a 20 to 30 minute nap before 3 pm helps. No phone for 30 minutes before bed.',body:'Some soreness after keeping or gym is normal. If the same spot stays sore for 3 days, tell your physio. Stretch hips and lower back after long squatting sessions.',energy:'Low energy usually means not enough food or sleep. Eat a proper meal with carbs 2 to 3 hours before training.',mind:'Mood and stress affect your game as much as your body. Talk to someone you trust, and keep one calm routine before you bat.',load:'Compares this week of training and matches with your usual week over the last month. 0.8 to 1.3 is the safe zone. Big jumps raise injury risk, especially for keepers who squat a lot.',heart:'If your resting heart rate is 5 or more beats above normal, you may be tired, getting ill or low on water. Go easier and drink more.'};
-function loadNums(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}return {a:Math.round(a),c:Math.round(c/4),w:c>0?a/(c/4):null}}
+function loadNums(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<7)a+=l;c+=l}return {a:Math.round(a),c:Math.round(c/4),w:c>0&&histDays()>=21?a/(c/4):null}}
 function factors(d){
  const c=onDay('checkin',d)[0];if(!c)return null;
  const n=v=>Math.round(((+v||3)-1)/4*100),lw=v=>(W[v]||'-').toLowerCase();
@@ -432,7 +440,8 @@ function openDay(d){
 }
 function weekStrip(){
  const t=today();
- return `<div class="week">${[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),r=dayReady(d);return `<button data-day="${d}" class="${d===t?'t':''}" aria-label="${esc(nice(d))}${r!=null?', readiness '+r:''}"><span>${esc(parseD(d).toLocaleDateString(undefined,{weekday:'narrow'}))}</span><i style="background:${r==null?'var(--card2)':col(r)};color:${r==null?'var(--faint)':'#fff'}">${r??'·'}</i></button>`}).join('')}</div>`;
+ const sk=streak();
+ return (sk>=2?`<div class="stk">${ic('target',14,2)} ${sk}-day check-in streak</div>`:'')+`<div class="week">${[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),r=dayReady(d);return `<button data-day="${d}" class="${d===t?'t':''}" aria-label="${esc(nice(d))}${r!=null?', readiness '+r:''}"><span>${esc(parseD(d).toLocaleDateString(undefined,{weekday:'narrow'}))}</span><i style="background:${r==null?'var(--card2)':col(r)};color:${r==null?'var(--faint)':'#fff'}">${r??'·'}</i></button>`}).join('')}</div>`;
 }
 
 /* ---------- load gauge ---------- */
@@ -441,7 +450,7 @@ function gauge(w){
  const arc=(a,b,c)=>{const p=pt(a,R),q=pt(b,R);return `<path d="M${p} A${R} ${R} 0 0 1 ${q}" fill="none" stroke="${c}" stroke-width="16"/>`};
  const z=w==null?null:w<.8?['Fresh: room to build','#60a5fa']:w<=1.3?['Sweet spot','var(--g)']:w<=1.5?['Building fast: careful','var(--a)']:['Spike: injury risk up','var(--r)'];
  const n=w==null?'':`<line x1="${cx}" y1="${cy}" x2="${pt(w,R-26)[0]}" y2="${pt(w,R-26)[1]}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>`;
- return `<svg viewBox="0 0 220 118" width="100%" style="max-width:280px" role="img" aria-label="Training load ${w==null?'not enough data':w.toFixed(2)}">${arc(0,.8,'#60a5fa55')}${arc(.8,1.3,'color-mix(in srgb,var(--g) 70%,transparent)')}${arc(1.3,1.5,'color-mix(in srgb,var(--a) 75%,transparent)')}${arc(1.5,2,'color-mix(in srgb,var(--r) 70%,transparent)')}${n}</svg><div style="margin-top:-4px"><b class="num" style="font-size:26px">${w==null?'–':w.toFixed(2)}</b><div class="pill" style="margin-top:4px;background:color-mix(in srgb,${z?z[1]:'var(--soft)'} 14%,transparent);color:${z?z[1]:'var(--soft)'}">${z?z[0]:'Log 2 weeks of training'}</div></div>`;
+ return `<svg viewBox="0 0 220 118" width="100%" style="max-width:280px" role="img" aria-label="Training load ${w==null?'not enough data':w.toFixed(2)}">${arc(0,.8,'#60a5fa55')}${arc(.8,1.3,'color-mix(in srgb,var(--g) 70%,transparent)')}${arc(1.3,1.5,'color-mix(in srgb,var(--a) 75%,transparent)')}${arc(1.5,2,'color-mix(in srgb,var(--r) 70%,transparent)')}${n}</svg><div style="margin-top:-4px"><b class="num" style="font-size:26px">${w==null?'–':w.toFixed(2)}</b><div class="pill" style="margin-top:4px;background:color-mix(in srgb,${z?z[1]:'var(--soft)'} 14%,transparent);color:${z?z[1]:'var(--soft)'}">${z?z[0]:'Shows after 3 weeks of logs'}</div></div>`;
 }
 
 /* ---------- body map ---------- */
@@ -460,7 +469,7 @@ function bodyNow(){
 }
 
 /* ---------- water ---------- */
-function waterGoal(d=today()){return 3000+(onDay('train',d).length||onDay('match',d).length?500:0)}
+function waterGoal(d=today()){return (+(profile()?.gwater)||3)*1000+(onDay('train',d).length||onDay('match',d).length?500:0)}
 function waterOn(d=today()){const ml=+(special.water?.[d]||0),f=Math.max(0,...onDay('food',d).map(e=>(+e.water||0)*1000));return Math.max(ml,f)}
 function addWater(ml){const w={...(special.water||{})},d=today();w[d]=Math.max(0,waterOn(d)+ml);for(const k in w)if(daysBetween(k,d)>60)delete w[k];put('water',w)}
 
@@ -537,7 +546,7 @@ function cycleDay(d=today()){const st=list('cycle').filter(e=>e.phase==='Started
 function periodNow(d=today()){const st=list('cycle').filter(e=>e.phase==='Started'&&e.date<=d)[0];if(!st)return false;const end=list('cycle').find(e=>e.phase==='Ended'&&e.date>=st.date&&e.date<=d);return !end&&daysBetween(st.date,d)<8}
 
 /* ---------- 3-day load spike ---------- */
-function spike3(){const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<3)a+=l;c+=l}const base=c/28*3;return base>0&&a>base*1.5&&a>600?Math.round((a/base-1)*100):0}
+function spike3(){if(histDays()<14)return 0;const t=today();let a=0,c=0;for(let i=0;i<28;i++){const l=loadOn(addDays(t,-i));if(i<3)a+=l;c+=l}const base=c/28*3;return base>0&&a>base*1.5&&a>600?Math.round((a/base-1)*100):0}
 
 /* ---------- quick plan without AI (rule based) ---------- */
 function localPlan(){
@@ -581,6 +590,116 @@ function dataSays(){
  const hv=list('food').filter(e=>e.water);if(!out.length)out.push({t:'Keep logging',b:`${ck.length} check-ins in 4 weeks. A few more and patterns will show here.`});
  return out.slice(0,3);
 }
+
+/* ---------- profile (full, editable) ---------- */
+function setupView(){
+ const p=special.profile||{},first=!editing;
+ const v=(k,d='')=>esc(p[k]??d);
+ return `<div class="card" style="padding:22px"><h2 style="font-size:24px;margin-bottom:4px">${editing?'My profile':'Welcome to Crease'}</h2><p class="muted" style="margin:0 0 20px">${editing?'Change anything, then save.':'Set up in 20 seconds. You can add more later in your profile.'}</p>
+ <div class="f"><label for="s-name">Your name</label><input type="text" id="s-name" value="${v('name')}" autocomplete="given-name"></div>
+ <div class="f"><span class="l">Role</span>${chips('role',[...ROLES.Cricket,'Other'],p.role||'')}</div>
+ <div class="f"><span class="l">Screens in</span>${chips('ui',['English','Hinglish','हिंदी'],p.ui||'English')}</div>
+ <div class="f"><span class="l">Coach talks to me in</span>${chips('lang',LANGS,p.lang||'Hinglish')}</div>
+ <div class="f"><label for="s-code">App code (for the AI coach)</label><input type="text" id="s-code" value="${esc(window.__getCode?.()||'')}" autocomplete="off" autocapitalize="characters" placeholder="From Arman"></div>
+ <details class="f more"${editing?' open':''}><summary class="btn ghost wide">${editing?'About me':'More about me (optional)'}</summary><div style="margin-top:16px">
+ <div class="row"><div class="f"><label for="s-team">Team / state</label><input type="text" id="s-team" value="${v('team')}" placeholder="Maharashtra"></div><div class="f"><label for="s-dob">Date of birth</label><input type="date" id="s-dob" value="${v('dob')}"></div></div>
+ <div class="f"><span class="l">Level</span>${chips('level',['International','Senior domestic','U-23','U-19','Club','Academy'],p.level||'Senior domestic')}</div>
+ <div class="f"><span class="l">Bats</span>${chips('bat',['Right hand','Left hand'],p.bat||'')}</div>
+ <div class="f"><span class="l">Bowls</span>${chips('bowl',["Don't bowl",'Pace','Spin'],p.bowl||'')}</div>
+ <div class="f"><label for="s-pos">Usual batting position</label><input type="text" id="s-pos" value="${v('pos')}" placeholder="T20 opener, one-day No.4, multi-day No.4-5"></div>
+ <div class="row"><div class="f"><label for="s-ht">Height (cm)</label><input type="number" inputmode="numeric" id="s-ht" value="${v('ht')}"></div><div class="f"><label for="s-wt">Weight (kg)</label><input type="number" inputmode="decimal" id="s-wt" value="${v('wt')}"></div></div>
+ <div class="f"><span class="l">Sport</span>${chips('sport',SPORTS,p.sport||'Cricket')}</div>
+ <div class="f"><span class="l">Blood test ranges for</span>${chips('sex',['Woman','Man'],p.sex||'Woman')}</div>
+ <div class="f"><span class="l">Track my period (private, optional)</span>${chips('cycle',['Yes','No'],p.cycle||'No')}<p class="muted">Helps explain low-energy days. Never shared in reports.</p></div>
+ <h3 style="margin:6px 0 12px;font-size:17px">My goals</h3>
+ <div class="f"><span class="l">Sleep goal (hours)</span>${chips('gsleep',[7,7.5,8,8.5,9],p.gsleep||8)}</div>
+ <div class="f"><span class="l">Check-ins a week</span>${chips('gcheck',[4,5,6,7],p.gcheck||6)}</div>
+ <div class="f"><span class="l">Water a day (litres)</span>${chips('gwater',[2.5,3,3.5,4],p.gwater||3)}</div>
+ </div></details>
+ <button class="btn red wide" data-act="saveProfile">${editing?'Save':'Get started'}</button>${editing?'<button class="btn ghost wide" style="margin-top:8px" data-act="cancelEdit">Cancel</button>':''}</div>`;
+}
+function saveProfile(){
+ const name=val('s-name');if(!name){$('s-name').focus();toast('Add your name.');return}
+ window.__setCode?.(val('s-code'));
+ const old=special.profile||{},first=!old.name;
+ const o={...old,name,role:pick2('role'),ui:pick2('ui')||'English',lang:pick2('lang')||'Hinglish',team:val('s-team'),dob:val('s-dob'),level:pick2('level'),bat:pick2('bat'),bowl:pick2('bowl'),pos:val('s-pos'),ht:val('s-ht'),wt:val('s-wt'),sport:pick2('sport')||'Cricket',sex:pick2('sex')||'Woman',cycle:pick2('cycle')||'No',gsleep:+pick2('gsleep')||8,gcheck:+pick2('gcheck')||6,gwater:+pick2('gwater')||3};
+ editing=false;tab='home';put('profile',o);scrollTo(0,0);
+ if(first)setTimeout(openIntro,250);else toast('Profile saved.');
+}
+const age=d=>{if(!d)return '';const b=parseD(d),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>0&&a<80?a:''};
+
+/* ---------- intro: why each log matters ---------- */
+const WHY={checkin:'Why: how you feel each morning is the best early warning of tiredness and injury. It sets your readiness score.',train:'Why: minutes × effort is your training load. Sudden jumps are when injuries happen.',match:'Why: tracks your batting and keeping form, and adds match load to your body score.',pain:'Why: catching a niggle early keeps you on the field. Your physio sees the pattern.',mind:'Why: stress and mood affect focus at the crease as much as your body does.',report:'Why: low iron or vitamin D quietly slows recovery. The app explains your results simply.'};
+function openIntro(){
+ const it=[['checkin','Morning check-in','30 seconds. Gives your readiness score for the day.'],['train','Training with effort','Shows your load and warns before a risky jump.'],['match','Matches and pain','Your batting and keeping form, and a body map of niggles.'],['report','Share with physio','Send a clean PDF or WhatsApp summary, get feedback back.']];
+ openPanel(`<div class="sh"><h2>How Crease helps you</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 14px">The more days you log, the smarter it gets. Most days you only need the morning check-in.</p><div class="rows">${it.map(([k,t,b])=>`<div class="rw">${icoBox(k,40)}<span class="tx"><b>${t}</b><span style="white-space:normal">${b}</span></span></div>`).join('')}</div><button class="btn red wide" data-log="checkin">Do my first check-in</button><button class="btn ghost wide" style="margin-top:8px" data-act="close">Later</button>`);
+}
+
+/* ---------- streak and goals ---------- */
+function streak(){const t=today();let d=onDay('checkin',t).length?t:addDays(t,-1),n=0;while(onDay('checkin',d).length&&n<400){n++;d=addDays(d,-1)}return n}
+function normalR(){const v=[];for(let i=1;i<=28;i++){const r=dayReady(addDays(today(),-i));if(r!=null)v.push(r)}return v.length>=5?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null}
+function weekChecks(){const t=parseD(today()),dow=(t.getDay()+6)%7;let n=0;for(let i=0;i<=dow;i++)if(onDay('checkin',addDays(today(),-i)).length)n++;return n}
+function goalsCard(){
+ const p=profile()||{},gs=+p.gsleep||8,gc=+p.gcheck||6,gw=(+p.gwater||3)*1000,t=today();
+ const days=[...Array(28)].map((_,i)=>addDays(t,i-27)),first=parseD(days[0]).getDay(),lead=(first+6)%7;
+ const sl=[...Array(7)].map((_,i)=>onDay('checkin',addDays(t,-i))[0]).filter(Boolean),avgS=sl.length?sl.reduce((a,c)=>a+(+c.sleepH||0),0)/sl.length:null;
+ const wd=[...Array(7)].filter((_,i)=>waterOn(addDays(t,-i))>=gw).length,wc=weekChecks();
+ const g=(l,v,max,txt)=>`<div class="gl"><div class="chd" style="margin:0 0 6px"><span>${l}</span><b>${txt}</b></div><div class="track"><i style="width:${clamp(v/max*100,0,100)}%;background:${v>=max?'var(--g)':'var(--acc)'}"></i></div></div>`;
+ return `<div class="card"><div class="chd"><h2>Goals this week</h2><span class="pill" style="background:var(--acc2);color:var(--acc)">${ic('target',14,2)} ${streak()}-day streak</span></div>
+ ${g('Check-ins',wc,gc,`${wc} of ${gc}`)}${g('Sleep (7-day average)',avgS||0,gs,avgS!=null?`${avgS.toFixed(1)} of ${gs} h`:'–')}${g('Days with enough water',wd,5,`${wd} of 7 days`)}
+ <div class="cal"><div class="calh">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div><div class="calg">${'<i class="e"></i>'.repeat(lead)}${days.map(d=>{const r=dayReady(d);return `<button data-day="${d}" class="${d===t?'t':''}" style="background:${r==null?'var(--card2)':col(r)}" aria-label="${esc(nice(d))}${r!=null?', readiness '+r:', no check-in'}"></button>`}).join('')}</div><p class="foot" style="margin-top:8px">Last 4 weeks. Each filled square is a check-in, coloured by readiness.</p></div></div>`;
+}
+
+/* ---------- tester feedback ---------- */
+function openFeedback(){
+ openPanel(`<div class="sh"><h2>Tell us what you think</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 14px">You are one of the first players using Crease. Short answers are perfect. Voice is fine too.</p>
+ <div class="f"><span class="l">Overall, how useful is it?</span>${chips('frate',[1,2,3,4,5],'')}</div>
+ <div class="f"><label for="fb-best">Best thing</label><div class="ta"><textarea id="fb-best" placeholder="The readiness score in the morning"></textarea><button type="button" class="mic" data-mic="fb-best" aria-label="Speak">${ic('mic',18)}</button></div></div>
+ <div class="f"><label for="fb-worst">Worst or most confusing thing</label><div class="ta"><textarea id="fb-worst"></textarea><button type="button" class="mic" data-mic="fb-worst" aria-label="Speak">${ic('mic',18)}</button></div></div>
+ <div class="f"><label for="fb-imp">What should we add or change?</label><div class="ta"><textarea id="fb-imp"></textarea><button type="button" class="mic" data-mic="fb-imp" aria-label="Speak">${ic('mic',18)}</button></div></div>
+ <button class="btn red wide" data-act="fbSend">${ic('share',18)} Send on WhatsApp</button><p class="muted" id="fbmsg"></p>`);
+}
+async function sendFeedback(){
+ const r=$('pan').querySelector('.chips[data-name="frate"] .on')?.dataset.v||'',b=val('fb-best'),w=val('fb-worst'),i=val('fb-imp');
+ if(!r&&!b&&!w&&!i){$('fbmsg').textContent='Write at least one answer.';return}
+ const p=profile()||{},days=new Set(list().filter(e=>!e.sample).map(e=>e.date)).size;
+ const text=`Crease feedback from ${p.name||'a player'}${p.role?' ('+p.role+')':''}\nRating: ${r||'-'}/5\nBest: ${b||'-'}\nWorst: ${w||'-'}\nImprove: ${i||'-'}\n(${days} days logged, ${NV.isNative?'Android app':'web'})`;
+ put('feedbackSent',{at:Date.now(),text});
+ try{
+  if(NV.isNative&&window.Capacitor?.Plugins?.Share)await window.Capacitor.Plugins.Share.share({text,dialogTitle:'Send feedback'});
+  else if(navigator.share)await navigator.share({text});
+  else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+  closeSheet();toast('Thank you! That really helps.');
+ }catch(e){try{await navigator.clipboard.writeText(text);$('fbmsg').textContent='Copied. Paste it into WhatsApp for Arman.'}catch(x){$('fbmsg').textContent='Could not open sharing. Take a screenshot and send it.'}}
+}
+
+/* ---------- scorecard photo ---------- */
+async function readScorecard(file){
+ const msg=$('scmsg');if(!msg)return;
+ if(!(sample&&canImg)||coachDown){msg.textContent='Reading scorecards needs the AI coach, which is off right now. Type the numbers below.';return}
+ msg.textContent='Reading the scorecard…';
+ try{
+  const imgs=await prepImage(file),p=profile()||{};
+  const r=await sample.json(`This is a cricket scorecard. Find the player named "${p.name||''}" (may be written as surname or initials). Return JSON only, null for anything not shown: {"found":true|false,"opp":"opposition team","fmt":"T20|One-day|Multi-day","result":"Won|Lost|Tied / no result","pos":batting position number,"runs":number,"bf":balls faced,"out":true|false,"ct":catches,"st":stumpings or run-outs as keeper,"byes":byes conceded,"ov":overs bowled,"conc":runs conceded,"wk":wickets}.`,{images:imgs,modelTier:'default'});
+  if(!r||r.found===false){msg.textContent=`Could not find ${p.name||'you'} on this scorecard. Type the numbers below.`;return}
+  const set=(id,v)=>{if(v!=null&&v!==''&&$(id))$(id).value=v};
+  set('l-opp',r.opp);set('l-runs',r.runs);set('l-bf',r.bf);set('l-ct',r.ct);set('l-st',r.st);set('l-byes',r.byes);set('l-ov',r.ov);set('l-conc',r.conc);set('l-wk',r.wk);
+  if(r.out!=null&&$('l-out'))$('l-out').value=r.out?'yes':'no';
+  const ch=(n,v)=>{if(v==null)return;const b=$('pan').querySelector(`.chips[data-name="${n}"] button[data-v="${v}"]`);if(b){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}};
+  ch('fmt',r.fmt);ch('result',r.result);ch('pos',r.pos);
+  msg.innerHTML='<b>Filled in. Check every number before saving.</b>';
+ }catch(x){msg.textContent=aiErr(x)+' Type the numbers below.'}
+}
+
+/* ---------- Hinglish / Hindi screens ---------- */
+const UI_TX={
+ 'Hinglish':{'Morning check-in':'Subah ka check-in','30 seconds. Unlocks today\'s scores and plan.':'30 second. Aaj ka score aur plan khul jayega.','Readiness':'Readiness','Recovery':'Recovery','Mind':'Mann','Coach':'Coach','Home':'Home','Progress':'Progress','Matches':'Matches','Ready to train hard':'Aaj full training ke liye ready','Train, but listen to your body':'Training karo, par body ki suno','Recovery day':'Aaj recovery ka din','Check in to see today':'Aaj dekhne ke liye check-in karo','Go hard':'Full jao','Normal day':'Normal din','Recover':'Recover karo','Ask the AI coach for more':'AI coach se aur poocho','Training load':'Training load','Water today':'Aaj ka paani','Undo a glass':'Ek glass hatao','Body':'Body','Body: all clear':'Body: sab theek','Nothing sore logged. Tap to log a niggle':'Kahin dard nahi. Dard ho toh tap karo','Last night from your band':'Kal raat band se','Log':'Log karo','Tap, talk or snap a photo.':'Tap karo, bolo ya photo lo.','Check-in':'Check-in','Training':'Training','Match result':'Match result','Pain':'Dard','More':'Aur','Body report':'Body report','Physio note':'Physio note','Feedback':'Feedback','Upcoming match':'Aane wala match','Mind check':'Mann check','Food':'Khana','Note':'Note','Period':'Period','Save':'Save karo','Cancel':'Cancel','Close':'Band karo','Date':'Tarikh','Hours of sleep':'Kitne ghante soye','Sleep quality':'Neend kaisi thi','Body (sore → fresh)':'Body (dard → fresh)','Energy':'Energy','Mood':'Mood','Stress (very stressed → calm)':'Stress (bahut stress → shaant)','Very bad':'Bahut bura','Bad':'Bura','OK':'Theek','Good':'Achha','Great':'Bahut achha','What did you do?':'Kya kiya?','How long (minutes)':'Kitni der (minute)','How hard did it feel? (1 easy, 10 max)':'Kitna mushkil laga? (1 aasaan, 10 max)','Where? Tap the body or a name':'Kahan? Body ya naam pe tap karo','How bad? (1 a little, 10 can\'t play)':'Kitna dard? (1 thoda, 10 khel nahi sakte)','Against':'Kiske khilaaf','Format':'Format','Result':'Result','Batted at number':'Kis number pe batting ki','Batting':'Batting','Keeping':'Keeping','Week':'Hafta','Month':'Mahina','Avg readiness':'Avg readiness','Avg sleep':'Avg neend','Sessions':'Sessions','Pain reports':'Dard reports','Goals this week':'Is hafte ke goals','Check-ins':'Check-ins','Days with enough water':'Kaafi paani wale din','What your data says':'Aapka data kya kehta hai','From your blood test':'Blood test se','Blood markers':'Blood markers','All logs':'Saare logs','Show more':'Aur dikhao','Share and profile':'Share aur profile','Share with physio or trainer':'Physio ya trainer ko bhejo','Your data':'Aapka data','Back up my data':'Data ka backup lo','Restore from a backup':'Backup se wapas lao','My profile':'Meri profile','Edit my profile':'Profile badlo','Send feedback':'Feedback bhejo','Tell us what you think':'Humein batao kaisa laga','Best thing':'Sabse achhi baat','Worst or most confusing thing':'Sabse buri ya confusing baat','What should we add or change?':'Kya add ya change karein?','Send on WhatsApp':'WhatsApp pe bhejo','Coming up':'Aane wale match','Results':'Results','Ask your coach anything':'Coach se kuch bhi poocho','Message your coach':'Coach ko message karo','Phone':'Phone','Reminders':'Reminders','Weekly update':'Hafte ki update','Monthly update':'Mahine ki update','Write my weekly update':'Meri weekly update likho','Write my monthly update':'Meri monthly update likho','Tip':'Tip','Last 7 nights':'Pichhli 7 raatein','Get started':'Shuru karo','Your name':'Aapka naam','Role':'Role','Screens in':'Screen ki bhasha','Coach talks to me in':'Coach kis bhasha mein baat kare','How Crease helps you':'Crease kaise madad karta hai','Do my first check-in':'Pehla check-in karo','Later':'Baad mein'},
+ 'हिंदी':{'Morning check-in':'सुबह का चेक-इन','30 seconds. Unlocks today\'s scores and plan.':'30 सेकंड। आज का स्कोर और प्लान खुल जाएगा।','Readiness':'तैयारी','Recovery':'रिकवरी','Mind':'मन','Coach':'कोच','Home':'होम','Progress':'प्रगति','Matches':'मैच','Ready to train hard':'आज पूरी ट्रेनिंग के लिए तैयार','Train, but listen to your body':'ट्रेनिंग करें, पर शरीर की सुनें','Recovery day':'आज रिकवरी का दिन','Check in to see today':'आज देखने के लिए चेक-इन करें','Go hard':'पूरा ज़ोर','Normal day':'सामान्य दिन','Recover':'आराम करें','Ask the AI coach for more':'AI कोच से और पूछें','Training load':'ट्रेनिंग लोड','Water today':'आज का पानी','Undo a glass':'एक गिलास हटाएँ','Body':'शरीर','Body: all clear':'शरीर: सब ठीक','Nothing sore logged. Tap to log a niggle':'कहीं दर्द नहीं। दर्द हो तो टैप करें','Last night from your band':'कल रात बैंड से','Log':'लॉग करें','Tap, talk or snap a photo.':'टैप करें, बोलें या फोटो लें।','Check-in':'चेक-इन','Training':'ट्रेनिंग','Match result':'मैच रिज़ल्ट','Pain':'दर्द','More':'और','Body report':'बॉडी रिपोर्ट','Physio note':'फिज़ियो नोट','Feedback':'फीडबैक','Upcoming match':'आने वाला मैच','Mind check':'मन जाँच','Food':'खाना','Note':'नोट','Period':'पीरियड','Save':'सेव करें','Cancel':'रद्द करें','Close':'बंद करें','Date':'तारीख','Hours of sleep':'कितने घंटे सोए','Sleep quality':'नींद कैसी थी','Body (sore → fresh)':'शरीर (दर्द → ताज़ा)','Energy':'ऊर्जा','Mood':'मूड','Stress (very stressed → calm)':'तनाव (बहुत → शांत)','Very bad':'बहुत बुरा','Bad':'बुरा','OK':'ठीक','Good':'अच्छा','Great':'बहुत अच्छा','What did you do?':'क्या किया?','How long (minutes)':'कितनी देर (मिनट)','How hard did it feel? (1 easy, 10 max)':'कितना कठिन लगा? (1 आसान, 10 अधिकतम)','Where? Tap the body or a name':'कहाँ? शरीर या नाम पर टैप करें','How bad? (1 a little, 10 can\'t play)':'कितना दर्द? (1 थोड़ा, 10 खेल नहीं सकते)','Against':'किसके खिलाफ','Week':'हफ़्ता','Month':'महीना','Goals this week':'इस हफ़्ते के लक्ष्य','What your data says':'आपका डेटा क्या कहता है','All logs':'सारे लॉग','Show more':'और दिखाएँ','Share with physio or trainer':'फिज़ियो या ट्रेनर को भेजें','Back up my data':'डेटा का बैकअप लें','Restore from a backup':'बैकअप से वापस लाएँ','My profile':'मेरी प्रोफ़ाइल','Edit my profile':'प्रोफ़ाइल बदलें','Send feedback':'फीडबैक भेजें','Tell us what you think':'हमें बताएँ कैसा लगा','Send on WhatsApp':'WhatsApp पर भेजें','Get started':'शुरू करें','Your name':'आपका नाम','Do my first check-in':'पहला चेक-इन करें','Later':'बाद में'}
+};
+let txMap=null;
+function txNode(root){if(!txMap)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const k=n.nodeValue.trim();if(k&&txMap[k]!==undefined)n.nodeValue=n.nodeValue.replace(k,txMap[k])}}
+function setUiLang(){txMap=UI_TX[profile()?.ui]||null;document.documentElement.lang=profile()?.ui==='हिंदी'?'hi':'en';if(txMap)['main','pan','nav'].forEach(i=>{const e=i==='nav'?document.querySelector('nav'):$(i);e&&txNode(e)})}
+new MutationObserver(ms=>{if(!txMap)return;for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType===1)txNode(n);else if(n.nodeType===3){const k=n.nodeValue.trim();if(txMap[k]!==undefined)n.nodeValue=n.nodeValue.replace(k,txMap[k])}})}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- describe ---------- */
 function describe(e){
@@ -634,7 +753,7 @@ async function ask(prompt,{json=false,images,onText}={}){
  const opts={modelTier:'default'};if(images?.length)opts.images=images;if(onText)opts.onText=onText;
  return json?sample.json(input,opts):sample(input,opts);
 }
-const aiErr=e=>{if(e?.code==='error'){coachDown=true}return aiErrT(e)};
+const aiErr=e=>{if(e?.code==='error'||e?.code==='ai_off'){coachDown=true}return aiErrT(e)};
 const aiErrT=e=>e?.code==='not_granted'?'The coach needs your OK to use Claude. Tap again and allow it.':e?.code==='rate_limited'?'The coach is busy. Try again in a minute.':(e?.message||'Something went wrong. Try again.');
 
 /* ---------- UI state ---------- */
@@ -693,6 +812,7 @@ function render(){
  if(!p||editing)h+=setupView();
  else h+=({home:homeView,coach:coachView,progress:progView,matches:matchView}[tab])();
  $('main').innerHTML=h;
+ setUiLang();
  if(tab==='coach'){const c=$('chatbox');if(c){c.value=chatDraft;}const m=$('msgs');m&&m.lastElementChild?.scrollIntoView({block:'end'})}
 }
 
@@ -701,21 +821,6 @@ const SPORTS=['Cricket','Football','Hockey','Athletics','Kabaddi','Badminton','T
 const ROLES={Cricket:['Wicket-keeper batter','Batter','Pace bowler','Spin bowler','All-rounder'],_:['Player']};
 const LANGS=['Hinglish','Hindi','English','Marathi','Tamil','Bengali','Telugu','Kannada','Malayalam','Gujarati','Punjabi'];
 function chips(name,opts,sel,cls=''){return `<div class="chips ${cls}" data-name="${name}">${opts.map(o=>`<button type="button" data-v="${esc(o)}" class="${String(o)===String(sel)?'on':''}">${esc(o)}</button>`).join('')}</div>`}
-function setupView(){
- const p=special.profile||{};
- return `<div class="card" style="padding:22px"><h2 style="font-size:24px;margin-bottom:4px">${editing?'Your profile':'Welcome to Crease'}</h2><p class="muted" style="margin:0 0 20px">${editing?'Change anything, then save.':'Set up in 20 seconds. You can change it later.'}</p>
- <div class="f"><label for="s-name">Your name</label><input type="text" id="s-name" value="${esc(p.name||'')}" autocomplete="given-name"></div>
- <div class="f"><span class="l">Sport</span>${chips('sport',SPORTS,p.sport||'Cricket')}</div>
- <div class="f"><span class="l">Role</span>${chips('role',[...ROLES.Cricket,'Other'],p.role||'')}</div>
- <div class="f"><label for="s-pos">Usual batting position (optional)</label><input type="text" id="s-pos" value="${esc(p.pos||'')}" placeholder="T20 opener, one-day No.4, multi-day No.4-5"></div>
- <div class="f"><span class="l">Level</span>${chips('level',['International','Senior domestic','U-23','U-19','Club','Academy'],p.level||'Senior domestic')}</div>
- <div class="f"><span class="l">Blood test ranges for</span>${chips('sex',['Woman','Man'],p.sex||'Woman')}</div>
- <div class="f"><span class="l">Track my period (private, optional)</span>${chips('cycle',['Yes','No'],p.cycle||'No')}<p class="muted">Helps explain low-energy days. Never shared in reports.</p></div>
- <div class="f"><span class="l">Coach talks to me in</span>${chips('lang',LANGS,p.lang||'Hinglish')}</div>
- <div class="f"><label for="s-code">App code (for the AI coach)</label><input type="text" id="s-code" value="${esc(window.__getCode?.()||'')}" autocomplete="off" autocapitalize="characters" placeholder="From Arman"></div>
- <button class="btn red wide" data-act="saveProfile">${editing?'Save':'Get started'}</button>${editing?'<button class="btn ghost wide" style="margin-top:8px" data-act="cancelEdit">Cancel</button>':''}</div>`;
-}
-
 /* ---------- home ---------- */
 function homeView(){
  const s=scores(),t=today();
@@ -723,7 +828,7 @@ function homeView(){
  const fd=onDay('checkin',t).length?t:addDays(t,-1),f=factors(fd);
  let h=`<div class="card"><div class="hero"><button class="big" data-act="why" aria-label="Why this readiness score">${ringSvg(s.r,150,12)}<span class="c"><b class="num">${s.r??'–'}</b><span>Readiness</span></span></button>
   <div class="mini">${[['Recovery',s.rec],['Mind',s.mind]].map(([l,v])=>`<div><span>${l}</span><b class="num" style="color:${v==null?'var(--faint)':'inherit'}">${v??'–'}</b><div class="track"><i style="width:${v??0}%;background:${col(v)}"></i></div></div>`).join('')}
-  <span class="pill" style="background:color-mix(in srgb,${stt[1]} 14%,transparent);color:${stt[1]}">${stt[0]}</span></div></div>`;
+  <span class="pill" style="background:color-mix(in srgb,${stt[1]} 14%,transparent);color:${stt[1]}">${stt[0]}</span>${(()=>{const nr=normalR();return nr!=null&&s.r!=null?`<span class="norm">Your normal ${nr} · today ${s.r-nr>=0?'+':''}${s.r-nr}</span>`:''})()}</div></div>`;
  if(f)h+=facBars(f);
  h+=weekStrip()+`</div>`;
  if(!onDay('checkin',t).length)h+=`<button class="cta" data-log="checkin"><span class="ico">${ic('sun',22)}</span><span style="flex:1"><b>Morning check-in</b><span>30 seconds. Unlocks today's scores and plan.</span></span>${ic('chev',20)}</button>`;
@@ -757,18 +862,21 @@ function homeView(){
  // load + water
  const L=loadNums(),wt=waterOn(),wg=waterGoal();
  h+=`<div class="duo"><button class="card tap" data-factor="load" ${L.w==null?'disabled':''}><span class="lab0">Training load</span>${gauge(L.w)}</button>
- <div class="card"><span class="lab0">Water today</span><div class="drop"><svg viewBox="0 0 60 80" width="60" height="80" aria-hidden="true"><defs><clipPath id="dclip"><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z"/></clipPath></defs><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z" fill="var(--card2)"/><rect clip-path="url(#dclip)" x="0" y="${80-clamp(wt/wg,0,1)*76}" width="60" height="80" fill="#38bdf8"/></svg><div><b class="num" style="font-size:24px">${(wt/1000).toFixed(wt%1000?2:1).replace(/0$/,'')} L</b><span class="muted" style="display:block">of ${wg/1000} L</span></div></div><div class="row" style="gap:6px;margin-top:10px"><button class="btn ghost sm" data-water="250">+250 ml</button><button class="btn ghost sm" data-water="750">+750 ml</button></div>${wt?`<button class="lnk" data-water="-250">Undo a glass</button>`:''}</div></div>`;
+ <div class="card"><span class="lab0">Water today</span><div class="drop"><svg viewBox="0 0 60 80" width="60" height="80" aria-hidden="true"><defs><clipPath id="dclip"><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z"/></clipPath></defs><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z" fill="var(--card2)"/><rect clip-path="url(#dclip)" x="0" y="${80-clamp(wt/wg,0,1)*76}" width="60" height="80" fill="#38bdf8"/></svg><div><b class="num" style="font-size:24px">${+(wt/1000).toFixed(2)} L</b><span class="muted" style="display:block">of ${wg/1000} L</span></div></div><div class="row" style="gap:6px;margin-top:10px"><button class="btn ghost sm" data-water="250">+250 ml</button><button class="btn ghost sm" data-water="750">+750 ml</button></div>${wt?`<button class="lnk" data-water="-250">Undo a glass</button>`:''}</div></div>`;
  // body
  const B=bodyNow();
  if(!B.items.length)h+=`<button class="rw solo" data-log="pain"><span class="ico" style="background:#16a34a1f;color:var(--g)">${ic('check',20,2.2)}</span><span class="tx"><b>Body: all clear</b><span>Nothing sore logged. Tap to log a niggle</span></span>${ic('chev',18)}</button>`;
  else h+=`<div class="card"><div class="chd"><h2>Body</h2><span class="muted">${B.items.length?B.items.length+' area'+(B.items.length>1?'s':'')+' to watch':'Nothing sore. Tap a spot to log pain.'}</span></div>${bodyMap(B.m)}${B.items.length?`<div class="rows flat">${B.items.map(i=>`<button class="rw" data-open="${esc(i.id)}"><span class="dot" style="background:${i.src==='pain'?painCol(i.lvl):'#0891b2'}"></span><span class="tx"><b>${esc(i.area)}</b><span>${i.src==='pain'?'Pain '+i.lvl+'/10':'Physio is treating it'}${i.physio?' · physio note added':''} · ${daysBetween(i.date,t)===0?'today':daysBetween(i.date,t)+' d ago'}</span></span>${ic('chev',18)}</button>`).join('')}</div>`:''}</div>`;
+ const realDays=new Set(list().filter(e=>!e.sample).map(e=>e.date)).size;
+ if(realDays>=2&&!special.feedbackSent&&!special.fbHide)h+=`<div class="card fbc"><b>Testing Crease?</b><p class="muted" style="margin:4px 0 12px">Tell Arman the best thing, the worst thing and what to improve. 1 minute.</p><div class="row"><button class="btn red sm" data-act="feedback">Give feedback</button><button class="btn ghost sm" data-act="fbHide">Not now</button></div></div>`;
  return h;
 }
 function openMe(){
- let h=`<div class="sh"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="display:inline-flex;align-items:center;justify-content:center">${esc((profile()?.name||'?')[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(profile()?.name||'')}</h2><span class="muted">${esc(profile()?.role||'')}</span></div></div><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>`;
- h+=`<div class="sec">Share and profile</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Profile and language</b><span>${esc([profile()?.role,'coach speaks '+(profile()?.lang||'English')].filter(Boolean).join(' · '))}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
+ let h=`<div class="sh"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="display:inline-flex;align-items:center;justify-content:center">${esc((profile()?.name||'?')[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(profile()?.name||'')}</h2><span class="muted">${esc([profile()?.role,profile()?.team,age(profile()?.dob)?age(profile()?.dob)+' yrs':''].filter(Boolean).join(' · '))}</span></div></div><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>`;
+ h+=`<div class="sec">Share and profile</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Edit my profile</b><span>${esc([profile()?.role,'coach speaks '+(profile()?.lang||'English')].filter(Boolean).join(' · '))}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
  h+=phoneRows();
  h+=`<div class="sec">Your data</div><div class="rows">${window.__install?`<button class="rw" data-act="install"><span class="ico" style="background:var(--acc2);color:var(--acc)">${ic('plus',20)}</span><span class="tx"><b>Install Crease on this phone</b><span>Adds the app icon to your home screen</span></span>${ic('chev',18)}</button>`:''}<button class="rw" data-act="backup"><span class="ico" style="background:var(--card2)">${ic('file',20)}</span><span class="tx"><b>Back up my data</b><span>Saves one file with all your logs and photos</span></span>${ic('chev',18)}</button><label class="rw" for="restorefile" style="cursor:pointer"><span class="ico" style="background:var(--card2)">${ic('refresh',20)}</span><span class="tx"><b>Restore from a backup</b><span>Replaces what is on this phone</span></span>${ic('chev',18)}</label><input type="file" id="restorefile" accept="application/json,.json" hidden></div><p class="foot">Your logs stay private on this phone. Only what you ask the coach is sent to the AI, and it is not stored.</p>`;
+ h+=`<div class="sec">Help</div><div class="rows"><button class="rw" data-act="feedback"><span class="ico" style="background:var(--acc2);color:var(--acc)">${ic('fb',20)}</span><span class="tx"><b>Send feedback</b><span>Best thing, worst thing, what to improve</span></span>${ic('chev',18)}</button><button class="rw" data-act="intro"><span class="ico" style="background:var(--card2)">${ic('spark',20)}</span><span class="tx"><b>How Crease helps you</b><span>What each log is for</span></span>${ic('chev',18)}</button></div><p class="foot">Crease test version ${NV.isNative?'(Android app)':'(web)'}</p>`;
  openPanel(h);
 }
 const title=e=>({checkin:'Check-in',train:e.type,match:'vs '+(e.opp||''),food:e.meal,report:e.ai?.title||'Body report',physio:'Physio'+(e.area?' · '+e.area:''),pain:'Pain · '+(e.area||''),mind:'Mind check',cycle:'Period',feedback:'Feedback · '+(e.from||''),note:'Note',fixture:'vs '+(e.opp||'')}[e.kind]||'Log');
@@ -816,6 +924,7 @@ function progView(){
   <div><b class="num">${ms.length}</b><span>Matches</span></div>
   <div><b class="num">${tr.reduce((s,e)=>s+(+e.takes||0),0)+ms.reduce((s,e)=>s+Math.round((+e.kov||0)*6),0)}</b><span>Balls kept</span></div>
   <div><b class="num">${pn.length}</b><span>Pain reports</span></div></div>`;
+ if(list('checkin').length)h+=goalsCard();
  h+=`<div class="card coach"><div class="head"><span>${ic('spark',18)} ${n===7?'Weekly':'Monthly'} update</span>${rep?.text&&tts?`<button class="ib" data-say="${esc(rep.text)}" aria-label="Listen">${ic('spk',18)}</button>`:''}</div>`;
  if(rep&&rep.text&&daysBetween(rep.date,t)<(n===7?3:10))h+=`<p style="white-space:pre-wrap;margin:0 0 12px">${esc(rep.text)}</p><p class="foot" style="margin:0 0 12px">Written ${esc(nice(rep.date))}</p>`;
  h+=`<button class="btn ${rep?'ghost':''} wide" data-act="report" ${busy.rep||!sample||!entries.size?'disabled':''}>${busy.rep?'Writing…':rep?'Write a fresh one':'Write my '+(n===7?'weekly':'monthly')+' update'}</button>${busy.repErr?`<p class="muted">${esc(busy.repErr)}</p>`:''}</div>`;
@@ -872,7 +981,7 @@ const FORMS={
  checkin:()=>`<h2>Morning check-in</h2>${dateF()}<div class="f"><span class="l">Hours of sleep</span>${chips('sleepH',[4,5,6,7,8,9,10],'')}</div>${scale('sleepQ','Sleep quality')}${scale('body','Body (sore → fresh)')}${scale('energy','Energy')}${scale('mood','Mood')}${scale('calm','Stress (very stressed → calm)')}<details class="f card" id="bandbox"><summary style="font-weight:600;min-height:32px">Band data from Noise watch (optional)</summary><p class="muted">Add a screenshot of the NoiseFit sleep or heart screen${canImg?' and the coach fills these in':''}, or type them.</p><input type="file" id="l-band" accept="image/*" aria-label="Band screenshot"><p class="muted" id="bandmsg"></p><div class="row"><div class="f"><label for="l-rhr">Resting heart rate</label><input type="number" inputmode="numeric" id="l-rhr"></div><div class="f"><label for="l-deep">Deep sleep (hours)</label><input type="number" inputmode="decimal" id="l-deep"></div><div class="f"><label for="l-spo2">SpO2 %</label><input type="number" inputmode="numeric" id="l-spo2"></div><div class="f"><label for="l-steps">Steps yesterday</label><input type="number" inputmode="numeric" id="l-steps"></div></div></details>${textF('Anything else? (optional)','Felt tight in the back after nets')}`,
  train:()=>`<h2>Training</h2>${dateF()}<div class="f"><span class="l">What did you do?</span>${chips('type',['Nets batting','Keeping drills','Gym','Running','Fielding','Range hitting','Mobility / yoga','Nets bowling','Swimming','Other'],'')}</div><div class="f"><span class="l">How long (minutes)</span>${chips('mins',[30,45,60,90,120,150],'')}</div><div class="f"><span class="l">How hard did it feel? (1 easy, 10 max)</span>${chips('rpe',[1,2,3,4,5,6,7,8,9,10],'')}</div><div class="row3"><div class="f"><label for="l-balls">Balls faced</label><input type="number" inputmode="numeric" id="l-balls" min="0"></div><div class="f"><label for="l-takes">Keeping takes</label><input type="number" inputmode="numeric" id="l-takes" min="0"></div><div class="f"><label for="l-overs">Overs bowled</label><input type="number" inputmode="decimal" id="l-overs" min="0"></div></div>${textF('Notes (optional)','Worked on short ball, 100 takes standing up to spin')}`,
  fixture:()=>`<h2>Upcoming match</h2>${dateF()}<div class="f"><label for="l-opp">Against</label><input type="text" id="l-opp"></div><div class="f"><span class="l">Format</span>${chips('fmt',['T20','One-day','Multi-day','Practice'],'T20')}</div><div class="f"><label for="l-venue">Venue (optional)</label><input type="text" id="l-venue"></div>`,
- match:()=>`<h2>Match result</h2>${dateF()}<div class="f"><label for="l-opp">Against</label><input type="text" id="l-opp"></div><div class="f"><span class="l">Format</span>${chips('fmt',['T20','One-day','Multi-day','Practice'],'T20')}</div><div class="f"><span class="l">Result</span>${chips('result',['Won','Lost','Tied / no result'],'')}</div>
+ match:()=>`<h2>Match result</h2><div class="f card sc"><label for="l-sc">Have the scorecard? Add a photo</label><input type="file" id="l-sc" accept="image/*,application/pdf"><p class="muted" id="scmsg" style="margin:6px 0 0">We fill in your runs, balls and keeping. You check before saving.</p></div>${dateF()}<div class="f"><label for="l-opp">Against</label><input type="text" id="l-opp"></div><div class="f"><span class="l">Format</span>${chips('fmt',['T20','One-day','Multi-day','Practice'],'T20')}</div><div class="f"><span class="l">Result</span>${chips('result',['Won','Lost','Tied / no result'],'')}</div>
  <div class="f"><span class="l">Batted at number</span>${chips('pos',[1,2,3,4,5,6,7,8,'DNB'],'')}</div><div class="f"><span class="l">Batting</span><div class="row3"><input type="number" inputmode="numeric" id="l-runs" placeholder="Runs" aria-label="Runs"><input type="number" inputmode="numeric" id="l-bf" placeholder="Balls" aria-label="Balls faced">${'<select id="l-out" aria-label="Out or not out"><option value="yes">Out</option><option value="no">Not out</option></select>'}</div></div>
  <div class="f"><span class="l">Keeping</span><div class="row"><input type="number" inputmode="decimal" id="l-kov" placeholder="Overs kept" aria-label="Overs kept"><input type="number" inputmode="numeric" id="l-ct" placeholder="Catches" aria-label="Catches"><input type="number" inputmode="numeric" id="l-st" placeholder="Stumpings / run-outs" aria-label="Stumpings or run-outs"><input type="number" inputmode="numeric" id="l-byes" placeholder="Byes given" aria-label="Byes given"><input type="number" inputmode="numeric" id="l-miss" placeholder="Missed chances" aria-label="Missed chances"></div></div>
  <details class="f"><summary style="font-weight:600;min-height:32px">Bowled? (optional)</summary><div class="row3"><input type="number" inputmode="decimal" id="l-ov" placeholder="Overs" aria-label="Overs"><input type="number" inputmode="numeric" id="l-conc" placeholder="Runs given" aria-label="Runs given"><input type="number" inputmode="numeric" id="l-wk" placeholder="Wickets" aria-label="Wickets"></div></details>${textF('What went well, what went wrong?','Got out to short ball again. Kept well standing up to spin.')}`,
@@ -888,7 +997,7 @@ const FORMS={
 function selArea(a){const c=$('pan').querySelector('.chips[data-name="area"]');if(!c)return;c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===a));const m=$('fmap');if(m)m.innerHTML=bodyMap({},a)}
 function openLog(kind,preset){
  if(!kind){$('pan').innerHTML=`<div class="sh"><h2>Log</h2><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div><p class="muted" style="margin:0 0 14px">Tap, talk or snap a photo.</p><div class="tiles big4">${['checkin','train','match','pain'].map(k=>`<button class="tile" data-log="${k}">${icoBox(k,48)}${k==='checkin'?'Check-in':KINDS[k][0]}</button>`).join('')}</div><div class="sec" style="margin:18px 4px 10px">More</div><div class="tiles">${['report','physio','feedback','fixture',...(cycleOn()?['cycle']:[]),'mind','food','note'].map(k=>`<button class="tile" data-log="${k}">${icoBox(k,44)}${k==='checkin'?'Check-in':KINDS[k][0]}</button>`).join('')}</div>`}
- else $('pan').innerHTML=`<form id="logform" data-kind="${kind}"><div class="sh" style="margin-bottom:0"><span></span><button type="button" class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>${FORMS[kind]()}<div id="ferr" class="muted"></div><div class="row"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn red" type="submit">Save</button></div></form>`;
+ else $('pan').innerHTML=`<form id="logform" data-kind="${kind}"><div class="sh" style="margin-bottom:0"><span></span><button type="button" class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>${FORMS[kind]().replace('</h2>','</h2>'+(WHY[kind]?`<p class="muted why2">${WHY[kind]}</p>`:''))}<div id="ferr" class="muted"></div><div class="row"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn red" type="submit">Save</button></div></form>`;
  $('sheet').classList.add('open');$('pan').scrollTop=0;
  if(preset?.area)selArea(preset.area);
  if(kind==='checkin')prefillBand();
@@ -1170,7 +1279,7 @@ async function makeDocx(){
 }
 async function copyText(){try{await navigator.clipboard.writeText(exportText(exp));$('xmsg').textContent='Copied. Paste it into WhatsApp or email.'}catch(e){$('xmsg').textContent='Could not copy here.'}}
 
-document.addEventListener('change',ev=>{if(ev.target.id==='restorefile'&&ev.target.files[0])window.__restore(ev.target.files[0]).catch(()=>toast('That file is not a Crease backup.'))});
+document.addEventListener('change',ev=>{if(ev.target.id==='l-sc'&&ev.target.files[0])readScorecard(ev.target.files[0]);if(ev.target.id==='restorefile'&&ev.target.files[0])window.__restore(ev.target.files[0]).catch(()=>toast('That file is not a Crease backup.'))});
 addEventListener('crease:install',()=>render());
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
@@ -1201,11 +1310,15 @@ document.addEventListener('click',ev=>{
  if(b.dataset.mic){startMic(b.dataset.mic,b);return}
  const a=b.dataset.act;
  if(a==='close')closeSheet();
- if(a==='saveProfile'){const name=val('s-name');if(!name){$('s-name').focus();return}window.__setCode?.(val('s-code'));editing=false;tab='home';put('profile',{name,pos:val('s-pos'),sport:pick2('sport'),role:pick2('role'),level:pick2('level'),lang:pick2('lang')||'English',sex:pick2('sex')||'Woman',cycle:pick2('cycle')||'No'});scrollTo(0,0)}
+ if(a==='saveProfile')saveProfile();
  if(a==='editProfile'){if(!profile())return;closeSheet();editing=true;render();scrollTo(0,0)}
  if(a==='cancelEdit'){editing=false;render()}
  if(a==='plan')doPlan();
  if(a==='why')openWhy();
+ if(a==='feedback')openFeedback();
+ if(a==='fbSend')sendFeedback();
+ if(a==='fbHide')put('fbHide',{at:Date.now()});
+ if(a==='intro')openIntro();
  if(a==='me'){if(profile())openMe();else{}}
  if(a==='hcConnect')syncBand(true);
  if(a==='hcSync')syncBand(false);
