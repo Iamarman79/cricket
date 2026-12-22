@@ -4,6 +4,15 @@ const MAX_INPUT = 120000;
 const hits = new Map();
 let lastGood = null; // model that last worked on this instance
 
+// Pull one JSON object out of a model reply (strips code fences and stray text). null if it can't be read.
+function cleanJSON(t) {
+  const m = String(t || '').replace(/```(json)?/gi, '').trim();
+  const a = m.indexOf('{'), b = m.lastIndexOf('}');
+  if (a < 0 || b <= a) return null;
+  const tryParse = x => { try { return JSON.stringify(JSON.parse(x)); } catch { return null; } };
+  return tryParse(m.slice(a, b + 1)) || tryParse(m.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1'));
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
@@ -37,25 +46,34 @@ module.exports = async (req, res) => {
   const models = [...new Set([process.env.CREASE_MODEL, 'anthropic/claude-sonnet-5.5', 'google/gemini-2.5-flash', 'openai/gpt-5.2'].filter(Boolean))];
   const start = models.includes(lastGood) ? models.indexOf(lastGood) : 0;
   try {
-    let blocked = false;
-    for (const model of models.slice(start)) {
+    let blocked = false, badJson = false;
+    // a JSON request that comes back unreadable is tried again once on the same model, then on the next
+    const order = models.slice(start).flatMap(m => json ? [[m, true], [m, false]] : [[m, false]]);
+    const skip = new Set();
+    for (const [model, strict] of order) {
+      if (skip.has(model)) continue;
       const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: 'user', content }] })
+        body: JSON.stringify({ model, max_tokens: 8000, messages: [{ role: 'user', content }], ...(strict ? { response_format: { type: 'json_object' } } : {}) })
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
         lastGood = model;
         let text = (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '';
-        if (json) text = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+        if (json) {
+          const clean = cleanJSON(text);
+          if (clean == null) { console.error('bad json from', model, d.choices && d.choices[0] && d.choices[0].finish_reason, String(text).slice(0, 300)); badJson = true; continue; }
+          text = clean;
+        }
         return res.status(200).json({ text, model });
       }
       console.error('gateway error', model, r.status, d && d.error && d.error.message);
-      if (r.status === 401 || r.status === 402 || r.status === 403) { blocked = true; continue; }
+      if (r.status === 401 || r.status === 402 || r.status === 403) { blocked = true; skip.add(model); continue; }
+      if (strict && r.status === 400) continue; // model may not take response_format; try again without it
       return res.status(r.status === 429 ? 429 : 502).json({ error: 'ai' });
     }
-    return res.status(blocked ? 503 : 502).json({ error: blocked ? 'ai_off' : 'ai' });
+    return res.status(blocked && !badJson ? 503 : 502).json({ error: blocked && !badJson ? 'ai_off' : 'ai' });
   } catch (e) {
     console.error('coach failed', e && e.message);
     return res.status(502).json({ error: 'ai' });

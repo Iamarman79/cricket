@@ -554,9 +554,9 @@ function localPlan(){
  if(s.r==null)return null;
  const B=bodyNow(),sore=B.items.filter(i=>i.src==='pain'&&i.lvl>=4),sp=spike3(),tm=list('fixture').find(x=>x.date===addDays(t,1)),md=list('fixture').find(x=>x.date===t);
  const status=sore.some(i=>i.lvl>=6)||s.r<45?'red':s.r<70||sp||(s.w&&s.w>1.3)?'amber':'green';
- const doL=[],av=[];
+ const doL=[],av=[],lowF=[...f].sort((a,b)=>a.v-b.v).find(x=>x.v<60);
  if(md){doL.push('Match day: proper meal 3 hours before, then a light snack (banana, dates) 1 hour before');doL.push('Sip water through the day, not all at once')}
- else if(status==='green')doL.push('Good day for a full session. Push the hard drills now');
+ else if(status==='green')doL.push(lowF?`Good day to train. Warm up longer and go easy if your ${lowF.l.toLowerCase()} feels off`:'Good day for a full session. Push the hard drills now');
  else if(status==='amber')doL.push('Train, but keep it to about 75% of your usual');
  else doL.push('Recovery day: walk, stretch and foam roll for 20 to 30 minutes');
  if((F.sleep??100)<60)doL.push('Short night. A 20 minute nap before 3 pm will help');
@@ -569,7 +569,7 @@ function localPlan(){
  if((F.heart??100)<60)av.push('Max-effort work. Your resting heart rate is up, so you may be tired or getting ill');
  if(!av.length&&status!=='green')av.push('Testing your max today');
  const weak=[...f].sort((a,b)=>a.v-b.v)[0];
- return {status,headline:status==='green'?'Body looks ready. Go for it today.':status==='amber'?(s.r>=70?'You feel good, but your training load is high. Train smart.':`Okay day. ${weak?weak.l+' is the weak spot':'Train smart'}.`):'Body needs recovery today.',do:doL.slice(0,3),avoid:av.slice(0,2),focus:''};
+ return {status,headline:status==='green'?(lowF?`Ready to train. Only your ${lowF.l.toLowerCase()} score (${lowF.v}) is low.`:'Body looks ready. Go for it today.'):status==='amber'?(s.r>=70?'You feel good, but your training load is high. Train smart.':`Okay day. ${weak?weak.l+' is the weak spot':'Train smart'}.`):'Body needs recovery today.',do:doL.slice(0,3),avoid:av.slice(0,2),focus:''};
 }
 
 /* ---------- what your data says (rule based) ---------- */
@@ -753,7 +753,7 @@ async function ask(prompt,{json=false,images,onText}={}){
  const opts={modelTier:'default'};if(images?.length)opts.images=images;if(onText)opts.onText=onText;
  return json?sample.json(input,opts):sample(input,opts);
 }
-const aiErr=e=>{if(e?.code==='error'||e?.code==='ai_off'){coachDown=true}return aiErrT(e)};
+const aiErr=e=>{if(e?.code==='ai_off'){coachDown=true}return aiErrT(e)};
 const aiErrT=e=>e?.code==='not_granted'?'The coach needs your OK to use Claude. Tap again and allow it.':e?.code==='rate_limited'?'The coach is busy. Try again in a minute.':(e?.message||'Something went wrong. Try again.');
 
 /* ---------- UI state ---------- */
