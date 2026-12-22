@@ -174,7 +174,7 @@ input[type=time]{width:100%;min-height:50px;padding:12px 14px;border-radius:14px
 </style>
 </head>
 <body>
-<header class="top"><div><small id="sub"></small><h1 id="hi">Crease</h1></div><button class="av" id="av" data-act="editProfile" aria-label="Profile">?</button></header>
+<header class="top"><div><small id="sub"></small><h1 id="hi">Crease</h1></div><button class="av" id="av" data-act="me" aria-label="Me, settings and backup">?</button></header>
 <main id="main"><div class="card">Loading…</div></main>
 <nav><div class="in">
 <button data-tab="home" class="on" id="nb-home">Home</button>
@@ -560,7 +560,7 @@ function localPlan(){
  if((F.heart??100)<60)av.push('Max-effort work. Your resting heart rate is up, so you may be tired or getting ill');
  if(!av.length&&status!=='green')av.push('Testing your max today');
  const weak=[...f].sort((a,b)=>a.v-b.v)[0];
- return {status,headline:status==='green'?'Body looks ready. Go for it today.':status==='amber'?`Okay day. ${weak?weak.l+' is the weak spot':'Train smart'}.`:'Body needs recovery today.',do:doL.slice(0,3),avoid:av.slice(0,2),focus:''};
+ return {status,headline:status==='green'?'Body looks ready. Go for it today.':status==='amber'?(s.r>=70?'You feel good, but your training load is high. Train smart.':`Okay day. ${weak?weak.l+' is the weak spot':'Train smart'}.`):'Body needs recovery today.',do:doL.slice(0,3),avoid:av.slice(0,2),focus:''};
 }
 
 /* ---------- what your data says (rule based) ---------- */
@@ -729,8 +729,6 @@ function homeView(){
  if(!onDay('checkin',t).length)h+=`<button class="cta" data-log="checkin"><span class="ico">${ic('sun',22)}</span><span style="flex:1"><b>Morning check-in</b><span>30 seconds. Unlocks today's scores and plan.</span></span>${ic('chev',20)}</button>`;
  const sp=spike3();if(sp)h+=`<button class="rw solo" data-factor="load"><span class="ico" style="background:#ef44441f;color:var(--r)">${ic('pain',20)}</span><span class="tx"><b>Load jumped ${sp}% in 3 days</b><span>Sudden jumps raise injury risk. Plan an easier day.</span></span>${ic('chev',18)}</button>`;
  if(cycleOn()&&cycleDay())h+=`<button class="rw solo" data-log="cycle"><span class="ico" style="background:#be185d1f;color:#be185d">${ic('drop',20)}</span><span class="tx"><b>Cycle day ${cycleDay()}</b><span>${periodNow()?'On your period. Extra water and iron-rich food today.':'Tap to log your period or symptoms'}</span></span>${ic('chev',18)}</button>`;
- h+=bandCard();
- h+=`<div class="qa">${[['train','Training'],['match','Match'],['pain','Pain'],['report','Report'],...(cycleOn()?[['cycle','Period']]:[])].map(([k,l])=>`<button data-log="${k}">${icoBox(k,28)}${l}</button>`).join('')}</div>`;
  if(s.mind!=null&&s.mind<40)h+=`<div class="card help"><h2>Tough few days?</h2><p style="margin:0">That's normal for athletes, and it helps to talk. Speak to someone you trust today: a teammate, family or your coach. Free, private help: Tele-MANAS <b>14416</b> (India, 24x7).</p></div>`;
  // coach
  const a=special.advice;
@@ -755,24 +753,23 @@ function homeView(){
  // next match
  const nx=list('fixture').filter(f=>f.date>=t).sort((a,b)=>a.date.localeCompare(b.date))[0];
  if(nx){const n=daysBetween(t,nx.date);h+=`<div class="rows"><button class="rw" data-open="${esc(nx.id)}">${icoBox('fixture')}<span class="tx"><b>vs ${esc(nx.opp)}</b><span>${esc(nx.fmt||'')}${nx.venue?' · '+esc(nx.venue):''} · ${esc(nice(nx.date))}</span></span><span class="pill" style="background:var(--card2)">${n===0?'Today':n===1?'Tomorrow':'In '+n+' days'}</span></button></div>`}
+ h+=bandCard();
  // load + water
  const L=loadNums(),wt=waterOn(),wg=waterGoal();
  h+=`<div class="duo"><button class="card tap" data-factor="load" ${L.w==null?'disabled':''}><span class="lab0">Training load</span>${gauge(L.w)}</button>
  <div class="card"><span class="lab0">Water today</span><div class="drop"><svg viewBox="0 0 60 80" width="60" height="80" aria-hidden="true"><defs><clipPath id="dclip"><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z"/></clipPath></defs><path d="M30 4C30 4 6 34 6 51a24 24 0 0 0 48 0C54 34 30 4 30 4z" fill="var(--card2)"/><rect clip-path="url(#dclip)" x="0" y="${80-clamp(wt/wg,0,1)*76}" width="60" height="80" fill="#38bdf8"/></svg><div><b class="num" style="font-size:24px">${(wt/1000).toFixed(wt%1000?2:1).replace(/0$/,'')} L</b><span class="muted" style="display:block">of ${wg/1000} L</span></div></div><div class="row" style="gap:6px;margin-top:10px"><button class="btn ghost sm" data-water="250">+250 ml</button><button class="btn ghost sm" data-water="750">+750 ml</button></div>${wt?`<button class="lnk" data-water="-250">Undo a glass</button>`:''}</div></div>`;
  // body
  const B=bodyNow();
- h+=`<div class="card"><div class="chd"><h2>Body</h2><span class="muted">${B.items.length?B.items.length+' area'+(B.items.length>1?'s':'')+' to watch':'Nothing sore. Tap a spot to log pain.'}</span></div>${bodyMap(B.m)}${B.items.length?`<div class="rows flat">${B.items.map(i=>`<button class="rw" data-open="${esc(i.id)}"><span class="dot" style="background:${i.src==='pain'?painCol(i.lvl):'#0891b2'}"></span><span class="tx"><b>${esc(i.area)}</b><span>${i.src==='pain'?'Pain '+i.lvl+'/10':'Physio is treating it'}${i.physio?' · physio note added':''} · ${daysBetween(i.date,t)===0?'today':daysBetween(i.date,t)+' d ago'}</span></span>${ic('chev',18)}</button>`).join('')}</div>`:''}</div>`;
- const DS=dataSays();if(DS.length)h+=`<div class="sec">What your data says</div><div class="card">${DS.map(x=>`<div class="li"><span style="color:var(--acc)">${ic('spark',18)}</span><span><b>${esc(x.t)}.</b> ${esc(x.b)}</span></div>`).join('')}<p class="foot">From your last 4 weeks of logs.</p></div>`;
- // blood
- const ins=labInsights();
- if(ins.length)h+=`<div class="sec">From your blood test</div><div class="ins">${ins.map(i=>{const x=labs().find(l=>l.k===i.k);const c=ST[x?.st||'border'][1];return `<button data-marker="${i.k}"><span class="tag" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}">${esc(x?`${x.m.short} ${x.v} ${x.m.unit}`:'')}</span><b>${esc(i.t)}</b><span>${esc(i.b)}</span></button>`}).join('')}</div>`;
- // feed
- const fl=list().filter(e=>e.kind!=='fixture'),fe=fl.slice(0,showAll?40:6);
- if(fe.length)h+=`<div class="sec">Recent</div><div class="rows">${fe.map(row).join('')}${fl.length>6&&!showAll?`<button class="rw more" data-act="more">Show more</button>`:''}</div>`;
- h+=`<div class="sec">More</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Profile and language</b><span>${esc(profile()?.role||'')} · coach speaks ${esc(profile()?.lang||'English')}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
+ if(!B.items.length)h+=`<button class="rw solo" data-log="pain"><span class="ico" style="background:#16a34a1f;color:var(--g)">${ic('check',20,2.2)}</span><span class="tx"><b>Body: all clear</b><span>Nothing sore logged. Tap to log a niggle</span></span>${ic('chev',18)}</button>`;
+ else h+=`<div class="card"><div class="chd"><h2>Body</h2><span class="muted">${B.items.length?B.items.length+' area'+(B.items.length>1?'s':'')+' to watch':'Nothing sore. Tap a spot to log pain.'}</span></div>${bodyMap(B.m)}${B.items.length?`<div class="rows flat">${B.items.map(i=>`<button class="rw" data-open="${esc(i.id)}"><span class="dot" style="background:${i.src==='pain'?painCol(i.lvl):'#0891b2'}"></span><span class="tx"><b>${esc(i.area)}</b><span>${i.src==='pain'?'Pain '+i.lvl+'/10':'Physio is treating it'}${i.physio?' · physio note added':''} · ${daysBetween(i.date,t)===0?'today':daysBetween(i.date,t)+' d ago'}</span></span>${ic('chev',18)}</button>`).join('')}</div>`:''}</div>`;
+ return h;
+}
+function openMe(){
+ let h=`<div class="sh"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="display:inline-flex;align-items:center;justify-content:center">${esc((profile()?.name||'?')[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(profile()?.name||'')}</h2><span class="muted">${esc(profile()?.role||'')}</span></div></div><button class="ib" data-act="close" aria-label="Close">${ic('x',18)}</button></div>`;
+ h+=`<div class="sec">Share and profile</div><div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>PDF, Word or WhatsApp text</span></span>${ic('chev',18)}</button><button class="rw" data-act="editProfile"><span class="ico" style="background:var(--card2)">${ic('user',20)}</span><span class="tx"><b>Profile and language</b><span>${esc([profile()?.role,'coach speaks '+(profile()?.lang||'English')].filter(Boolean).join(' · '))}</span></span>${ic('chev',18)}</button>${list().some(e=>e.sample)?`<button class="rw" data-act="clearSample"><span class="ico" style="background:var(--card2)">${ic('trash',20)}</span><span class="tx"><b>Remove sample data</b><span>Keeps everything you logged yourself</span></span></button>`:''}</div>`;
  h+=phoneRows();
  h+=`<div class="sec">Your data</div><div class="rows">${window.__install?`<button class="rw" data-act="install"><span class="ico" style="background:var(--acc2);color:var(--acc)">${ic('plus',20)}</span><span class="tx"><b>Install Crease on this phone</b><span>Adds the app icon to your home screen</span></span>${ic('chev',18)}</button>`:''}<button class="rw" data-act="backup"><span class="ico" style="background:var(--card2)">${ic('file',20)}</span><span class="tx"><b>Back up my data</b><span>Saves one file with all your logs and photos</span></span>${ic('chev',18)}</button><label class="rw" for="restorefile" style="cursor:pointer"><span class="ico" style="background:var(--card2)">${ic('refresh',20)}</span><span class="tx"><b>Restore from a backup</b><span>Replaces what is on this phone</span></span>${ic('chev',18)}</label><input type="file" id="restorefile" accept="application/json,.json" hidden></div><p class="foot">Your logs stay private on this phone. Only what you ask the coach is sent to the AI, and it is not stored.</p>`;
- return h;
+ openPanel(h);
 }
 const title=e=>({checkin:'Check-in',train:e.type,match:'vs '+(e.opp||''),food:e.meal,report:e.ai?.title||'Body report',physio:'Physio'+(e.area?' · '+e.area:''),pain:'Pain · '+(e.area||''),mind:'Mind check',cycle:'Period',feedback:'Feedback · '+(e.from||''),note:'Note',fixture:'vs '+(e.opp||'')}[e.kind]||'Log');
 function sub(e){switch(e.kind){
@@ -822,6 +819,10 @@ function progView(){
  h+=`<div class="card coach"><div class="head"><span>${ic('spark',18)} ${n===7?'Weekly':'Monthly'} update</span>${rep?.text&&tts?`<button class="ib" data-say="${esc(rep.text)}" aria-label="Listen">${ic('spk',18)}</button>`:''}</div>`;
  if(rep&&rep.text&&daysBetween(rep.date,t)<(n===7?3:10))h+=`<p style="white-space:pre-wrap;margin:0 0 12px">${esc(rep.text)}</p><p class="foot" style="margin:0 0 12px">Written ${esc(nice(rep.date))}</p>`;
  h+=`<button class="btn ${rep?'ghost':''} wide" data-act="report" ${busy.rep||!sample||!entries.size?'disabled':''}>${busy.rep?'Writing…':rep?'Write a fresh one':'Write my '+(n===7?'weekly':'monthly')+' update'}</button>${busy.repErr?`<p class="muted">${esc(busy.repErr)}</p>`:''}</div>`;
+ const DS=dataSays();if(DS.length)h+=`<div class="sec">What your data says</div><div class="card">${DS.map(x=>`<div class="li"><span style="color:var(--acc)">${ic('spark',18)}</span><span><b>${esc(x.t)}.</b> ${esc(x.b)}</span></div>`).join('')}<p class="foot">From your last 4 weeks of logs.</p></div>`;
+ // blood
+ const ins=labInsights();
+ if(ins.length)h+=`<div class="sec">From your blood test</div><div class="ins">${ins.map(i=>{const x=labs().find(l=>l.k===i.k);const c=ST[x?.st||'border'][1];return `<button data-marker="${i.k}"><span class="tag" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}">${esc(x?`${x.m.short} ${x.v} ${x.m.unit}`:'')}</span><b>${esc(i.t)}</b><span>${esc(i.b)}</span></button>`}).join('')}</div>`;
  h+=`<div class="card"><div class="chd"><h2>Readiness</h2><b class="num">${ar!=null?Math.round(ar):'–'}</b></div>${barChart(rd,100,col,days)}${ax}</div>`;
  h+=`<div class="card"><div class="chd"><h2>Sleep</h2><b class="num">${as!=null?as.toFixed(1)+'h':'–'}</b></div>${barChart(sl,10,v=>v>=7.5?'var(--g)':v>=6?'var(--a)':'var(--r)',days,v=>v+' h sleep',8)}${ax}<p class="foot">Dashed line is 8 hours. Green is 7.5 or more.</p></div>`;
  h+=`<div class="card"><div class="chd"><h2>Training load</h2><b class="num">${ld.reduce((s,x)=>s+(x||0),0)}</b></div>${barChart(ld,Math.max(...ld.filter(Boolean),1),null,days,v=>'load '+v)}${ax}<p class="foot">Minutes times how hard it felt. Big jumps week to week raise injury risk.</p></div>`;
@@ -830,8 +831,9 @@ function progView(){
  if(LB.length){const flag=LB.filter(x=>x.st!=='ok'),ok=LB.filter(x=>x.st==='ok');const mr=x=>`<button class="rw" data-marker="${x.k}"><span class="dot" style="background:${ST[x.st][1]}"></span><span class="tx"><b>${esc(x.m.name)}</b><span>${x.dir==='ok'?'In range':x.dir==='low'?'Low':'High'} · ${esc(nice(x.date))}</span></span><b class="num">${x.v}<span class="muted" style="font-weight:500"> ${esc(x.m.unit)}</span></b>${ic('chev',18)}</button>`;
   h+=`<div class="sec">Blood markers</div><div class="stat" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><b class="num" style="color:var(--r)">${LB.filter(x=>x.st==='attn').length}</b><span>Need attention</span></div><div><b class="num" style="color:var(--a)">${LB.filter(x=>x.st==='border').length}</b><span>Borderline</span></div><div><b class="num" style="color:var(--g)">${ok.length}</b><span>In range</span></div></div><div class="rows">${flag.map(mr).join('')}${ok.length?`<details class="okm"><summary class="rw"><span class="dot" style="background:var(--g)"></span><span class="tx"><b>${ok.length} in range</b><span>Tap to see them</span></span></summary>${ok.map(mr).join('')}</details>`:''}</div>`}
  h+=`<div class="rows"><button class="rw" data-act="export"><span class="ico" style="background:var(--card2)">${ic('share',20)}</span><span class="tx"><b>Share with physio or trainer</b><span>Only the part they need, with space for feedback</span></span>${ic('chev',18)}</button></div>`;
- const reps=list().filter(e=>e.kind==='report'||e.kind==='physio'||e.kind==='feedback');
- if(reps.length)h+=`<div class="sec">Reports, physio and feedback</div><div class="rows">${reps.map(row).join('')}</div>`;
+ // feed
+ const fl=list().filter(e=>e.kind!=='fixture'),fe=fl.slice(0,showAll?40:6);
+ if(fe.length)h+=`<div class="sec">All logs</div><div class="rows">${fe.map(row).join('')}${fl.length>6&&!showAll?`<button class="rw more" data-act="more">Show more</button>`:''}</div>`;
  return h;
 }
 
@@ -1204,6 +1206,7 @@ document.addEventListener('click',ev=>{
  if(a==='cancelEdit'){editing=false;render()}
  if(a==='plan')doPlan();
  if(a==='why')openWhy();
+ if(a==='me'){if(profile())openMe();else{}}
  if(a==='hcConnect')syncBand(true);
  if(a==='hcSync')syncBand(false);
  if(a==='remSet')openReminders();
