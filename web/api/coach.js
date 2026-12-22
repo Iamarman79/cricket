@@ -44,7 +44,7 @@ module.exports = async (req, res) => {
   // Best model first. If the account can't use it (free tier, no credit), fall back to
   // models the AI Gateway free tier allows, so the coach keeps working.
   // Free-tier models each have a small per-minute limit, so several are listed; a busy one passes to the next.
-  const ALL = [...new Set([process.env.CREASE_MODEL, 'anthropic/claude-sonnet-5.5', 'google/gemini-2.5-flash', 'openai/gpt-5-mini', 'google/gemini-2.5-flash-lite', 'openai/gpt-5.2'].filter(Boolean))];
+  const ALL = [...new Set([process.env.CREASE_MODEL, 'anthropic/claude-sonnet-5.5', 'google/gemini-2.5-flash', 'openai/gpt-5.2', 'openai/gpt-5-mini', 'google/gemini-2.5-flash-lite'].filter(Boolean))];
   const now2 = Date.now();
   let models = ALL.filter(m => !(blockedAt.get(m) > now2 - 600000));
   if (body.model && ALL.includes(body.model)) models = [body.model]; // for testing one model
